@@ -26,6 +26,7 @@ import {
   // getPaginationRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { Ghost } from "lucide-react";
 import { useMemo } from "react";
 import { IGlobalPaginationDto } from "@/src/interfaces/global/pagination/pagination";
 
@@ -187,9 +188,14 @@ export function DataTable<TData, TValue>({
               <BaseTableRow>
                 <BaseTableCell
                   colSpan={columns.length}
-                  className="h-40 text-center text-sm text-[#6B7280]"
+                  className="h-48 text-center"
                 >
-                  No results found. Try adjusting your search.
+                  <div className="flex flex-col items-center justify-center gap-3 text-[#9CA3AF]">
+                    <Ghost aria-hidden="true" className="h-10 w-10" strokeWidth={1.5} />
+                    <span className="text-sm font-medium text-[#6B7280]">
+                      No results found
+                    </span>
+                  </div>
                 </BaseTableCell>
               </BaseTableRow>
             )}
