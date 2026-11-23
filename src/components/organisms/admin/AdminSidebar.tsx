@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   LayoutDashboard,
   Users,
   Star,
@@ -25,6 +26,7 @@ const navItems = [
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
   { label: "Pets", href: "/admin/pets", icon: PawPrint },
   { label: "Medical Records", href: "/admin/medical-records", icon: Stethoscope },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell },
 ];
 
 const focusRing =

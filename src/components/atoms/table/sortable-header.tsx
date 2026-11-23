@@ -27,6 +27,7 @@ export type SortableField =
   | "type"
   | "amount"
   | "transaction_date"
+  | "target_due_date"
   | "description"
   | "user_name";
 
