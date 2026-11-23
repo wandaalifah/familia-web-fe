@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import { Loader2, PawPrint } from "lucide-react";
@@ -16,6 +16,7 @@ import {
 import { BaseButton } from "@/src/components/atoms/button";
 import { BaseInput } from "@/src/components/atoms/input";
 import { cn } from "@/lib/utils";
+import SearchableSelect from "../../global/searchable-select";
 
 const petFormSchema = yup.object({
   userId: yup.string().required("Owner is required"),
@@ -39,13 +40,21 @@ const EMPTY_VALUES: PetFormValues = {
   avatar: "",
 };
 
+const SPECIES_OPTIONS = ["Kucing", "Anjing", "Exotic"];
+
 interface PetFormModalProps {
   open: boolean;
   initialValues?: PetFormValues;
   ownersOption: { id: string; label: string }[];
+  ownersLoading?: boolean;
+  onOwnerSearchChange?: (search: string) => void;
+  /** Owner name shown in edit mode, where the owner may not be in the loaded options. */
+  ownerFallbackLabel?: string;
   onSubmit: (values: PetFormValues) => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
 }
+
+const noop = () => {};
 
 const inputClass = (hasError: boolean) =>
   cn(
@@ -57,13 +66,23 @@ const PetFormModal = ({
   open,
   initialValues,
   ownersOption,
+  ownersLoading = false,
+  onOwnerSearchChange = noop,
+  ownerFallbackLabel,
   onSubmit,
   onOpenChange,
 }: PetFormModalProps) => {
   const isEdit = Boolean(initialValues);
+  // Keep a legacy species (e.g. "Kelinci") selectable when editing an old pet.
+  const legacySpecies = initialValues?.species;
+  const speciesOptions =
+    legacySpecies && !SPECIES_OPTIONS.includes(legacySpecies)
+      ? [...SPECIES_OPTIONS, legacySpecies]
+      : SPECIES_OPTIONS;
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -107,19 +126,29 @@ const PetFormModal = ({
               <label htmlFor="userId" className="text-sm font-medium text-[#374151]">
                 Owner <span className="text-[#DC2626]">*</span>
               </label>
-              <select
-                id="userId"
-                disabled={isEdit}
-                className={cn(inputClass(!!errors.userId), "cursor-pointer disabled:cursor-not-allowed disabled:opacity-60")}
-                {...register("userId")}
-              >
-                <option value="">Select pet owner...</option>
-                {ownersOption.map((owner) => (
-                  <option key={owner.id} value={owner.id}>
-                    {owner.label}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                name="userId"
+                control={control}
+                render={({ field }) => (
+                  <SearchableSelect
+                    id="userId"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={ownersOption.map((owner) => ({
+                      value: owner.id,
+                      label: owner.label,
+                    }))}
+                    onSearchChange={onOwnerSearchChange}
+                    isLoading={ownersLoading}
+                    disabled={isEdit}
+                    hasError={!!errors.userId}
+                    fallbackLabel={ownerFallbackLabel}
+                    placeholder="Select pet owner..."
+                    searchPlaceholder="Search owner by name…"
+                    emptyText="No owners found"
+                  />
+                )}
+              />
               {errors.userId && (
                 <p className="text-xs text-[#B91C1C]">{errors.userId.message}</p>
               )}
@@ -150,11 +179,11 @@ const PetFormModal = ({
                   className={cn(inputClass(!!errors.species), "cursor-pointer")}
                   {...register("species")}
                 >
-                  <option value="Kucing">Kucing (Cat)</option>
-                  <option value="Anjing">Anjing (Dog)</option>
-                  <option value="Kelinci">Kelinci (Rabbit)</option>
-                  <option value="Burung">Burung (Bird)</option>
-                  <option value="Lainnya">Lainnya (Other)</option>
+                  {speciesOptions.map((species) => (
+                    <option key={species} value={species}>
+                      {species}
+                    </option>
+                  ))}
                 </select>
                 {errors.species && (
                   <p className="text-xs text-[#B91C1C]">{errors.species.message}</p>

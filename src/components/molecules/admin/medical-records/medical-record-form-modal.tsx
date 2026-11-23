@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import debounce from "lodash/debounce";
 import { Info, Loader2, Stethoscope } from "lucide-react";
 import {
   Dialog,
@@ -18,6 +17,7 @@ import { BaseButton } from "@/src/components/atoms/button";
 import { BaseInput } from "@/src/components/atoms/input";
 import { cn } from "@/lib/utils";
 import ClinicalFields from "./clinical-fields";
+import SearchableSelect from "../../global/searchable-select";
 import { nowDateTimeLocal } from "@/src/utils/medical/datetime";
 import { MedicalRecordType } from "@/src/interfaces/admin/medical-records/list";
 import { useVaccineCatalogQuery } from "@/src/services/query/admin/medical-records/vaccines";
@@ -139,6 +139,7 @@ const MedicalRecordFormModal = ({
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     reset,
@@ -156,17 +157,24 @@ const MedicalRecordFormModal = ({
   const administeredAt = watch("administered_at");
   const doseNumber = watch("dose_number");
 
-  const [petSearchInput, setPetSearchInput] = useState("");
+  // Search is debounced inside SearchableSelect; empty search lists the first 10 patients.
   const [petSearch, setPetSearch] = useState("");
-  const debouncedSetPetSearch = useMemo(() => debounce(setPetSearch, 400), []);
-  useEffect(() => () => debouncedSetPetSearch.cancel(), [debouncedSetPetSearch]);
+  // Remember the picked pet's species: it can drop out of the options as the search changes.
+  const [pickedPet, setPickedPet] = useState<{
+    id: string;
+    species: string | null;
+  } | null>(null);
 
   const petOptionsQuery = useMedicalRecordPetOptionsQuery(petSearch, !isEdit);
   const petOptions = petOptionsQuery.data ?? [];
 
+  const pickedSpecies =
+    pickedPet?.id === selectedPetId
+      ? pickedPet.species
+      : petOptions.find((pet) => pet.id === selectedPetId)?.species;
   const selectedSpecies = isEdit
     ? (selectedPet?.species ?? undefined)
-    : petOptions.find((pet) => pet.id === selectedPetId)?.species ?? undefined;
+    : pickedSpecies ?? undefined;
   const catalog = useVaccineCatalogQuery(selectedSpecies);
   const vaccineOptions = catalog.data ?? [];
   // A legacy vaccine name outside the catalog stays selectable so editing never blanks it
@@ -181,8 +189,8 @@ const MedicalRecordFormModal = ({
   useEffect(() => {
     if (open) {
       reset(initialValues ?? getEmptyValues());
-      setPetSearchInput("");
       setPetSearch("");
+      setPickedPet(null);
     }
   }, [open, initialValues, reset]);
 
@@ -220,33 +228,33 @@ const MedicalRecordFormModal = ({
                     {selectedPet?.label ?? "—"}
                   </p>
                 ) : (
-                  <>
-                    <BaseInput
-                      placeholder="Search patient by name..."
-                      value={petSearchInput}
-                      onChange={(e) => {
-                        setPetSearchInput(e.target.value);
-                        debouncedSetPetSearch(e.target.value);
-                      }}
-                      className={cn(inputClass(false), "mb-1")}
-                    />
-                    <select
-                      id="petId"
-                      className={cn(inputClass(!!errors.petId), "cursor-pointer")}
-                      {...register("petId")}
-                    >
-                      <option value="">
-                        {petOptionsQuery.isLoading
-                          ? "Loading patients..."
-                          : "Select patient..."}
-                      </option>
-                      {petOptions.map((pet) => (
-                        <option key={pet.id} value={pet.id}>
-                          {pet.name} ({pet.users.first_name} {pet.users.last_name})
-                        </option>
-                      ))}
-                    </select>
-                  </>
+                  <Controller
+                    name="petId"
+                    control={control}
+                    render={({ field }) => (
+                      <SearchableSelect
+                        id="petId"
+                        value={field.value}
+                        onChange={(petId) => {
+                          field.onChange(petId);
+                          const pet = petOptions.find((opt) => opt.id === petId);
+                          setPickedPet(
+                            pet ? { id: pet.id, species: pet.species } : null,
+                          );
+                        }}
+                        options={petOptions.map((pet) => ({
+                          value: pet.id,
+                          label: `${pet.name} (${pet.users.first_name} ${pet.users.last_name})`,
+                        }))}
+                        onSearchChange={setPetSearch}
+                        isLoading={petOptionsQuery.isFetching}
+                        hasError={!!errors.petId}
+                        placeholder="Select patient..."
+                        searchPlaceholder="Search patient by name…"
+                        emptyText="No patients found"
+                      />
+                    )}
+                  />
                 )}
                 {errors.petId && (
                   <p className="text-xs text-[#B91C1C]">{errors.petId.message}</p>

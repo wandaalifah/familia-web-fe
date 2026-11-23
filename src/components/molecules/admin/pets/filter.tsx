@@ -19,10 +19,9 @@ const PET_FILTER_CONFIG: FilterConfig[] = [
     type: "select",
     options: [
       { label: "All Species", value: "ALL" },
-      { label: "Anjing (Dog)", value: "Anjing" },
-      { label: "Kucing (Cat)", value: "Kucing" },
-      { label: "Kelinci (Rabbit)", value: "Kelinci" },
-      { label: "Burung (Bird)", value: "Burung" },
+      { label: "Kucing", value: "Kucing" },
+      { label: "Anjing", value: "Anjing" },
+      { label: "Exotic", value: "Exotic" },
     ],
   },
   {

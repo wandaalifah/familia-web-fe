@@ -9,6 +9,7 @@ import { getColumnsManagePets } from "./column";
 import PetFormModal, { PetFormValues } from "./pet-form-modal";
 import ArchivePetModal from "./archive-pet-modal";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
+import { dateInputToIsoDatetime, isoToDateInput } from "@/src/utils/common/date";
 import {
   usePetListQuery,
   usePetOwnerOptionsQuery,
@@ -31,12 +32,15 @@ const PetTable = () => {
   const router = useRouter();
   const { petQuery, setPetQuery } = useManagePetQueryStore();
   const [modal, setModal] = useState<ModalState>(CLOSED);
+  // Empty search lists the first 10 owners; typing narrows via the API.
+  const [ownerSearch, setOwnerSearch] = useState("");
 
   const { data, isLoading } = usePetListQuery(petQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
-  const { data: ownersOption = [] } = usePetOwnerOptionsQuery();
+  const { data: ownersOption = [], isFetching: isFetchingOwners } =
+    usePetOwnerOptionsQuery(ownerSearch);
 
   const createMutation = useCreatePetMutation();
   const updateMutation = useUpdatePetMutation();
@@ -54,7 +58,7 @@ const PetTable = () => {
         name: values.name,
         species: values.species || undefined,
         breed: values.breed || undefined,
-        birth_date: values.birth_date || undefined,
+        birth_date: dateInputToIsoDatetime(values.birth_date),
         is_neutered: values.is_neutered,
         avatar: values.avatar || undefined,
       });
@@ -72,7 +76,7 @@ const PetTable = () => {
           name: values.name,
           species: values.species || undefined,
           breed: values.breed || undefined,
-          birth_date: values.birth_date || undefined,
+          birth_date: dateInputToIsoDatetime(values.birth_date),
           is_neutered: values.is_neutered,
           avatar: values.avatar || undefined,
         },
@@ -139,6 +143,8 @@ const PetTable = () => {
       <PetFormModal
         open={modal.type === "create"}
         ownersOption={ownersOption}
+        ownersLoading={isFetchingOwners}
+        onOwnerSearchChange={setOwnerSearch}
         onSubmit={handleCreate}
         onOpenChange={(open) => !open && setModal(CLOSED)}
       />
@@ -146,16 +152,20 @@ const PetTable = () => {
         key={selected?.id ?? "edit"}
         open={modal.type === "edit" && Boolean(selected)}
         ownersOption={ownersOption}
+        ownersLoading={isFetchingOwners}
+        onOwnerSearchChange={setOwnerSearch}
+        ownerFallbackLabel={
+          selected
+            ? `${selected.users.first_name} ${selected.users.last_name}`.trim()
+            : undefined
+        }
         initialValues={
           selected && {
             userId: selected.userId,
             name: selected.name,
             species: selected.species ?? "",
             breed: selected.breed ?? "",
-            birth_date:
-              typeof selected.birth_date === "string"
-                ? selected.birth_date
-                : selected.birth_date?.toISOString().split("T")[0] ?? "",
+            birth_date: isoToDateInput(selected.birth_date),
             is_neutered: selected.is_neutered,
             avatar: selected.avatar ?? "",
           }
