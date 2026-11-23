@@ -4,6 +4,7 @@ import { IMembership } from "@/src/interfaces/admin/membership/list";
 import { ColumnDef } from "@tanstack/react-table";
 import { BaseButton } from "@/src/components/atoms/button";
 import { ArrowLeftRight } from "lucide-react";
+import { formatShortDate } from "@/src/utils/common/date";
 
 interface Props {
   onChangeTier: (id: string) => void;
@@ -88,6 +89,30 @@ export const getColumnsManageMembership = ({
       return (
         <span className="tabular-nums">
           {row.original.seasonal_points.toLocaleString()}
+        </span>
+      );
+    },
+  },
+  {
+    id: "created_at",
+    accessorKey: "created_at",
+    header: "Created At",
+    cell({ row }) {
+      return (
+        <span className="whitespace-nowrap text-[#6B7280]">
+          {formatShortDate(row.original.created_at)}
+        </span>
+      );
+    },
+  },
+  {
+    id: "updated_at",
+    accessorKey: "updated_at",
+    header: "Last Updated",
+    cell({ row }) {
+      return (
+        <span className="whitespace-nowrap text-[#6B7280]">
+          {formatShortDate(row.original.updated_at)}
         </span>
       );
     },
