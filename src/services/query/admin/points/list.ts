@@ -20,7 +20,11 @@ export const usePointHistoryQuery = (query: IGetListPointQuery) => {
         throw new Error(response.error?.message);
       }
 
-      return { items: response.data, pagination: response.pagination ?? null };
+      return {
+        items: response.data,
+        pagination: response.pagination ?? null,
+        summary: response.summary ?? null,
+      };
     },
   });
 };

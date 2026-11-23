@@ -38,6 +38,13 @@ export interface IPointTransaction {
   membership: PointTransactionMembership;
 }
 
+export interface IPointSummary {
+  earned: number;
+  redeemed: number;
+  adjustment: number;
+  net_change: number;
+}
+
 export interface IAdjustPointsRequest {
   membershipId: string;
   amount: number;

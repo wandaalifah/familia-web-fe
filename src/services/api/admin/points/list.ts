@@ -5,6 +5,7 @@ import {
   IAdjustPointsRequest,
   IAdjustPointsResponse,
   IGetListPointQuery,
+  IPointSummary,
   IPointTransaction,
 } from "@/src/interfaces/admin/points/list";
 import { api } from "../../../satellite";
@@ -12,10 +13,9 @@ import { handleAxiosError } from "@/src/utils/common/axios";
 
 export const apiGetPointHistory = async (query: IGetListPointQuery) => {
   try {
-    const response = await api.get<IGlobalResponseDto<IPointTransaction[]>>(
-      "/admin/points/history",
-      { params: query },
-    );
+    const response = await api.get<
+      IGlobalResponseDto<IPointTransaction[], IPointSummary>
+    >("/admin/points/history", { params: query });
 
     return response.data;
   } catch (error) {

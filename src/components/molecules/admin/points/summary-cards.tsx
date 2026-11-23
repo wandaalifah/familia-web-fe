@@ -1,11 +1,11 @@
 "use client";
 
-import { Coins, TrendingDown, TrendingUp } from "lucide-react";
+import { Coins, SlidersHorizontal, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { IPointTransaction } from "@/src/interfaces/admin/points/list";
+import { IPointSummary } from "@/src/interfaces/admin/points/list";
 
 interface Props {
-  rows: IPointTransaction[];
+  summary: IPointSummary | null;
 }
 
 interface CardDef {
@@ -15,41 +15,32 @@ interface CardDef {
   iconClassName: string;
 }
 
-// Computed from the currently loaded page only — the history list is
-// server-paginated and there is no dedicated summary/aggregate endpoint yet,
-// so these are NOT running totals across the full ledger.
-const PointsSummaryCards = ({ rows }: Props) => {
-  const totalEarned = rows
-    .filter((row) => row.amount > 0)
-    .reduce((sum, row) => sum + row.amount, 0);
-  const totalRedeemed = rows
-    .filter((row) => row.amount < 0)
-    .reduce((sum, row) => sum + Math.abs(row.amount), 0);
-  const netActive = totalEarned - totalRedeemed;
-
+// Totals come from the API `summary` field, so they cover the whole filtered
+// ledger rather than just the currently loaded page.
+const PointsSummaryCards = ({ summary }: Props) => {
   const cards: CardDef[] = [
     {
-      label: "Points Earned (this page)",
-      value: totalEarned,
+      label: "Points Earned",
+      value: summary?.earned ?? 0,
       icon: TrendingUp,
       iconClassName: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "Points Redeemed (this page)",
-      value: totalRedeemed,
+      label: "Points Redeemed",
+      value: Math.abs(summary?.redeemed ?? 0),
       icon: TrendingDown,
       iconClassName: "bg-rose-50 text-rose-700",
     },
     {
-      label: "Net Change (this page)",
-      value: netActive,
+      label: "Net Change",
+      value: summary?.net_change ?? 0,
       icon: Coins,
       iconClassName: "bg-[#d6c3a5]/30 text-[#5C4A2A]",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-1 lg:grid-cols-3">
       {cards.map((card) => (
         <div
           key={card.label}

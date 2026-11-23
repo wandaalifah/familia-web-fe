@@ -134,7 +134,7 @@ const PointsTable = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <PointsSummaryCards rows={rows} />
+      <PointsSummaryCards summary={data?.summary ?? null} />
       <PointsTableHeader
         onAdjust={() => setAdjustOpen(true)}
         onSearchByChange={handleSearchByChange}
