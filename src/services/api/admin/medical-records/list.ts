@@ -69,6 +69,8 @@ export interface ICreateMedicalRecordBody {
   treatment?: string;
   prescription?: string;
   notes?: string;
+  /** Optional note for the owner at discharge; RAWAT_INAP only. */
+  discharge_notes?: string;
   vaccine_name?: string;
   dose_number?: number;
   /** ISO datetime ending in Z. */

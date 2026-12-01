@@ -31,6 +31,7 @@ type TextField = keyof Pick<
   | "treatment"
   | "prescription"
   | "notes"
+  | "discharge_notes"
 >;
 
 const TextArea = ({
@@ -99,6 +100,31 @@ const TextInput = ({
   </div>
 );
 
+/** Weight & temperature inputs; rendered inside a grid by the caller. Used by every record type. */
+export const VitalsFields = ({
+  register,
+  errors,
+}: Pick<ClinicalFieldsProps, "register" | "errors">) => (
+  <>
+    <TextInput
+      name="weight"
+      type="number"
+      register={register}
+      label="Weight (kg)"
+      placeholder="e.g., 2.2"
+      error={errors.weight?.message}
+    />
+    <TextInput
+      name="temperature"
+      type="number"
+      register={register}
+      label="Temperature (°C)"
+      placeholder="e.g., 38.5"
+      error={errors.temperature?.message}
+    />
+  </>
+);
+
 /**
  * Examination / observation fields of `medical_history`.
  * RAWAT_JALAN (outpatient) and RAWAT_INAP (daily inpatient report) share the same
@@ -126,22 +152,7 @@ const ClinicalFields = ({ type, register, errors }: ClinicalFieldsProps) => {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextInput
-          name="weight"
-          type="number"
-          register={register}
-          label="Weight (kg)"
-          placeholder="e.g., 2.2"
-          error={errors.weight?.message}
-        />
-        <TextInput
-          name="temperature"
-          type="number"
-          register={register}
-          label="Temperature (°C)"
-          placeholder="e.g., 38.5"
-          error={errors.temperature?.message}
-        />
+        <VitalsFields register={register} errors={errors} />
         <TextInput
           name="appetite"
           register={register}
@@ -192,6 +203,15 @@ const ClinicalFields = ({ type, register, errors }: ClinicalFieldsProps) => {
         label={isInpatient ? "Medication & Plan (Obat & Advice)" : "Prescription & Advice"}
         placeholder="R/ ... dan rencana tindak lanjut"
       />
+
+      {isInpatient && (
+        <TextArea
+          name="discharge_notes"
+          register={register}
+          label="Discharge Notes (Optional)"
+          placeholder="Catatan untuk pemilik sebelum pulang / perawatan di rumah..."
+        />
+      )}
 
       <TextInput
         name="medical_staff_name"

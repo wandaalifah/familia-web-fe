@@ -88,6 +88,9 @@ const MedicalRecordTable = () => {
         ? toIsoDateTime(values.next_due_date)
         : undefined,
     notes: values.notes || undefined,
+    // Optional note for the owner at discharge; only meaningful for inpatient stays
+    discharge_notes:
+      values.type === "RAWAT_INAP" ? values.discharge_notes || undefined : undefined,
     doctor_name: values.doctor_name || undefined,
     medical_staff_name: values.medical_staff_name || undefined,
     award_points: values.award_points || undefined,
@@ -198,6 +201,7 @@ const MedicalRecordTable = () => {
             treatment: selected.treatment ?? "",
             prescription: selected.prescription ?? "",
             notes: selected.notes ?? "",
+            discharge_notes: selected.discharge_notes ?? "",
             award_points: 0,
           }
         }

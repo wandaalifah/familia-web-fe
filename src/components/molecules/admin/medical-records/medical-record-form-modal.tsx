@@ -16,7 +16,7 @@ import {
 import { BaseButton } from "@/src/components/atoms/button";
 import { BaseInput } from "@/src/components/atoms/input";
 import { cn } from "@/lib/utils";
-import ClinicalFields from "./clinical-fields";
+import ClinicalFields, { VitalsFields } from "./clinical-fields";
 import SearchableSelect from "../../global/searchable-select";
 import { nowDateTimeLocal } from "@/src/utils/medical/datetime";
 import { MedicalRecordType } from "@/src/interfaces/admin/medical-records/list";
@@ -78,6 +78,7 @@ const medicalRecordSchema = yup.object({
   treatment: yup.string().trim().optional().default(""),
   prescription: yup.string().trim().optional().default(""),
   notes: yup.string().trim().optional().default(""),
+  discharge_notes: yup.string().trim().optional().default(""),
   award_points: yup
     .number()
     .transform((v, orig) => (orig === "" ? 0 : v))
@@ -110,6 +111,7 @@ const getEmptyValues = (): MedicalRecordFormValues => ({
   treatment: "",
   prescription: "",
   notes: "",
+  discharge_notes: "",
   award_points: 0,
 });
 
@@ -310,6 +312,20 @@ const MedicalRecordFormModal = ({
               </div>
             </div>
 
+            {selectedType === "GROOMING" && (
+              <div className="grid gap-1.5">
+                <label htmlFor="groomer_name" className="text-sm font-medium text-[#374151]">
+                  Groomer
+                </label>
+                <BaseInput
+                  id="groomer_name"
+                  placeholder="e.g., Rina"
+                  className={inputClass(!!errors.medical_staff_name)}
+                  {...register("medical_staff_name")}
+                />
+              </div>
+            )}
+
             {selectedType === "VACCINE" && (
               <div className="grid gap-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/50 p-3">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -434,8 +450,12 @@ const MedicalRecordFormModal = ({
               )}
             </div>
 
-            {isClinicalType && (
+            {isClinicalType ? (
               <ClinicalFields type={selectedType} register={register} errors={errors} />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <VitalsFields register={register} errors={errors} />
+              </div>
             )}
 
             {selectedType !== "RAWAT_INAP" && (
