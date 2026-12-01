@@ -35,7 +35,18 @@ export const redirectToLogin = (loginPath: string = CUSTOMER_LOGIN_PATH) => {
   }
 
   const currentPath = globalThis.window.location.pathname;
+  // The admin area always signs in at /admin/login, even when the token's role
+  // claim is missing, undecodable or not recognisable as admin.
+  const isAdminArea =
+    currentPath === "/admin" || currentPath.startsWith("/admin/");
+  const targetPath = isAdminArea ? ADMIN_LOGIN_PATH : loginPath;
+
+  // Already on the login page: avoid a redirect loop.
+  if (currentPath === targetPath) {
+    return;
+  }
+
   globalThis.window.location.replace(
-    `${loginPath}?redirectTo=${encodeURIComponent(currentPath)}`,
+    `${targetPath}?redirectTo=${encodeURIComponent(currentPath)}`,
   );
 };
