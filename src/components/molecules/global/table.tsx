@@ -79,8 +79,8 @@ export function DataTable<TData, TValue>({
         )}
       >
         <BaseTable
-          className={cn("w-full table-auto", tableClassName)}
-          style={{ width: "max-content", minWidth: "100%" }}
+          className={cn("table-fixed", tableClassName)}
+          style={{ width: table.getTotalSize(), minWidth: "100%" }}
         >
           <BaseTableHeader className="sticky top-0 z-10 bg-[#FAFAF9]">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -97,14 +97,7 @@ export function DataTable<TData, TValue>({
                       ["action", "actions"].includes(header.id) &&
                         "sticky right-0 bg-[#FAFAF9] text-center",
                     )}
-                    style={
-                      ["action", "actions"].includes(header.id)
-                        ? { width: "1%", whiteSpace: "nowrap" }
-                        : {
-                            width: header.getSize(),
-                            maxWidth: header.getSize(),
-                          }
-                    }
+                    style={{ width: header.getSize() }}
                   >
                     {header.isPlaceholder
                       ? null
@@ -118,7 +111,7 @@ export function DataTable<TData, TValue>({
                           onMouseDown={header.getResizeHandler()}
                           onTouchStart={header.getResizeHandler()}
                           className={cn(
-                            "absolute right-0 top-0 h-full w-1 cursor-col-resize touch-none select-none bg-stone-200 hover:bg-stone-400 opacity-0 hover:opacity-100 transition-colors",
+                            "absolute right-0 top-0 h-full w-1.5 cursor-col-resize touch-none select-none bg-stone-200 hover:bg-stone-400 opacity-40 hover:opacity-100 transition-colors",
                             header.column.getIsResizing() &&
                               "bg-stone-400 opacity-100",
                           )}
@@ -164,17 +157,7 @@ export function DataTable<TData, TValue>({
                         ["action", "actions"].includes(cell.column.id) &&
                           "sticky right-0 bg-inherit",
                       )}
-                      style={
-                        ["action", "actions"].includes(cell.column.id)
-                          ? {
-                              width: "1%",
-                              whiteSpace: "nowrap",
-                            }
-                          : {
-                              width: cell.column.getSize(),
-                              maxWidth: cell.column.getSize(),
-                            }
-                      }
+                      style={{ width: cell.column.getSize() }}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,
