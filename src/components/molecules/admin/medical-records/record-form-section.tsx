@@ -131,35 +131,39 @@ const RecordFormSection = ({
       data-record-index={index}
       aria-label={`Record ${index + 1}`}
       className={cn(
-        showHeader && "grid gap-4 rounded-xl border bg-white p-4",
+        // min-w-0 lets the truncated summary shrink instead of widening the grid track
+        "min-w-0",
+        showHeader &&
+          "grid grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border bg-white p-4",
         showHeader && (hasErrors ? "border-[#DC2626]" : "border-[#E5E7EB]"),
       )}
     >
       {showHeader && (
         <div className="flex items-center gap-2">
           <button
+            id={`${idPrefix}-toggle`}
             type="button"
             aria-expanded={!collapsed}
             aria-controls={`${idPrefix}-content`}
             onClick={onToggleCollapsed}
-            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6c3a5]/50"
+            className="flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6c3a5]/50"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d6c3a5]/30 text-xs font-semibold text-[#5C4A2A]">
               {index + 1}
             </span>
-            <span className="truncate text-sm font-medium text-[#1A1A1A]">
+            <span className="line-clamp-2 min-w-0 break-words text-sm font-medium text-[#1A1A1A]">
               {summary}
             </span>
             {hasErrors && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#B91C1C]">
                 <TriangleAlert aria-hidden="true" className="h-3 w-3" />
-                Needs attention
+                <span className="sr-only sm:not-sr-only">Needs attention</span>
               </span>
             )}
             <ChevronDown
               aria-hidden="true"
               className={cn(
-                "ml-auto h-4 w-4 shrink-0 text-[#6B7280] transition-transform",
+                "ml-auto h-4 w-4 shrink-0 text-[#6B7280] motion-safe:transition-transform",
                 !collapsed && "rotate-180",
               )}
             />
@@ -169,7 +173,7 @@ const RecordFormSection = ({
               type="button"
               aria-label={`Remove record ${index + 1}`}
               onClick={onRemove}
-              className="rounded-lg p-2 text-[#B91C1C] hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/30"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/30"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
             </button>
@@ -267,6 +271,7 @@ const RecordFormSection = ({
             <BaseInput
               id={`${idPrefix}-title`}
               placeholder="e.g., Vaksin Tahunan Tricat"
+              aria-invalid={!!errors.title}
               className={inputClass(!!errors.title)}
               {...register(field("title"))}
             />
@@ -369,6 +374,7 @@ const RecordFormSection = ({
                   type="number"
                   min={1}
                   placeholder="Auto"
+                  aria-invalid={!!errors.dose_number}
                   className={inputClass(!!errors.dose_number)}
                   {...register(field("dose_number"))}
                 />
@@ -403,6 +409,7 @@ const RecordFormSection = ({
             <BaseInput
               id={`${idPrefix}-administered_at`}
               type="datetime-local"
+              aria-invalid={!!errors.administered_at}
               className={inputClass(!!errors.administered_at)}
               {...register(field("administered_at"))}
             />

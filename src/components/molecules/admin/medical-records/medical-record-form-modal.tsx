@@ -92,23 +92,24 @@ const MedicalRecordFormModal = ({
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(new Set());
   // Problems the server reported for a whole record, keyed like collapsedIds
   const [serverErrors, setServerErrors] = useState<Readonly<Record<string, string>>>({});
-  // Index of a just-added section that should be scrolled to and focused.
-  const pendingFocusIndex = useRef<number | null>(null);
+  // Element id to scroll to and focus once the list has re-rendered (new section / after removal).
+  const pendingFocusId = useRef<string | null>(null);
 
   useEffect(() => {
     if (open) reset(buildDefaultValues(initialValues));
   }, [open, initialValues, reset]);
 
   useEffect(() => {
-    const index = pendingFocusIndex.current;
-    if (index === null) return;
-    pendingFocusIndex.current = null;
+    const id = pendingFocusId.current;
+    if (id === null) return;
+    pendingFocusId.current = null;
 
-    document.getElementById(`record-${index}-petId`)?.scrollIntoView({
+    const element = document.getElementById(id);
+    element?.scrollIntoView({
       behavior: prefersReducedMotion() ? "auto" : "smooth",
       block: "center",
     });
-    document.getElementById(`record-${index}-petId`)?.focus();
+    element?.focus();
   }, [fields.length]);
 
   const toggleCollapsed = (id: string) =>
@@ -119,8 +120,24 @@ const MedicalRecordFormModal = ({
     });
 
   const addRecord = () => {
-    pendingFocusIndex.current = fields.length;
+    pendingFocusId.current = `record-${fields.length}-petId`;
     append(getEmptyRecordValues());
+  };
+
+  // The removed section's controls vanish with it, so hand focus to the previous section
+  const removeRecord = (index: number) => {
+    pendingFocusId.current = `record-${Math.max(0, index - 1)}-toggle`;
+    remove(index);
+  };
+
+  // Controller-based fields (the patient picker) have no ref for setFocus, so go by element id first
+  const focusField = (index: number, field: string) => {
+    const element = document.getElementById(`record-${index}-${field}`);
+    if (element) {
+      element.focus();
+      return;
+    }
+    setFocus(`records.${index}.${field}` as FieldPath<MedicalRecordsFormValues>);
   };
 
   // A collapsed section must never hide its own error: open every section in `indexes`,
@@ -143,9 +160,9 @@ const MedicalRecordFormModal = ({
           behavior: prefersReducedMotion() ? "auto" : "smooth",
           block: "start",
         });
-      if (firstField) {
-        setFocus(`records.${firstIndex}.${firstField}` as FieldPath<MedicalRecordsFormValues>);
-      }
+      // A record-level problem has no field: land on the section header so the reader starts there
+      if (firstField) focusField(firstIndex, firstField);
+      else document.getElementById(`record-${firstIndex}-toggle`)?.focus();
     });
   };
 
@@ -240,7 +257,7 @@ const MedicalRecordFormModal = ({
                 showHeader={!isEdit}
                 collapsed={collapsedIds.has(item.id)}
                 onToggleCollapsed={() => toggleCollapsed(item.id)}
-                onRemove={recordCount > 1 ? () => remove(index) : undefined}
+                onRemove={recordCount > 1 ? () => removeRecord(index) : undefined}
                 serverError={serverErrors[item.id]}
               />
             ))}
