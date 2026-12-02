@@ -4,11 +4,11 @@ import MembershipNotificationsSection from "@/src/components/organisms/membershi
 export const metadata: Metadata = {
   title: "Notifikasi",
   description:
-    "Lihat pengingat jadwal vaksin dan obat cacing & kutu untuk anabul Anda di portal pelanggan Familia Vet & Care Solo Surakarta.",
+    "Lihat notifikasi jadwal, kontrol, grooming, dan informasi untuk anabul Anda di portal pelanggan Familia Vet & Care Solo Surakarta.",
   openGraph: {
     title: "Notifikasi | Familia Vet & Care Solo",
     description:
-      "Lihat pengingat jadwal vaksin dan obat cacing & kutu untuk anabul Anda di portal pelanggan Familia Vet & Care Solo Surakarta.",
+      "Lihat notifikasi jadwal, kontrol, grooming, dan informasi untuk anabul Anda di portal pelanggan Familia Vet & Care Solo Surakarta.",
   },
 };
 
