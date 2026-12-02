@@ -7,7 +7,7 @@ const ManageNotificationsTitle = () => {
         Notifications
       </h1>
       <p className="mt-1 text-sm text-[#6B7280]">
-        All vaccine and deworming reminders sent to pet owners.
+        Automatic reminders and manual announcements for customers, including scheduled ones.
       </p>
     </div>
   );

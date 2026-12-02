@@ -23,6 +23,16 @@ const NOTIFICATION_FILTER_CONFIG: FilterConfig[] = [
     ],
   },
   {
+    key: "status",
+    label: "Delivery",
+    type: "select",
+    options: [
+      { label: "All", value: "ALL" },
+      { label: "Scheduled", value: "SCHEDULED" },
+      { label: "Sent", value: "SENT" },
+    ],
+  },
+  {
     key: "is_read",
     label: "Read Status",
     type: "select",

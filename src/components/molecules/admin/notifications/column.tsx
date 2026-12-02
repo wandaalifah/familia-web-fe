@@ -1,7 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { CheckCheck, Mail } from "lucide-react";
+import { CalendarClock, CheckCheck, Mail, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IAdminNotification } from "@/src/interfaces/admin/notifications/list";
 import { getNotificationCategoryMeta } from "@/src/utils/common/notification-category";
@@ -16,7 +16,15 @@ interface Props {
   sortBy: SortableField;
   sortOrder: SortOrder;
   onSort: (field: SortableField, order: SortOrder) => void;
+  onCancelScheduled: (notification: IAdminNotification) => void;
 }
+
+/** A row is still scheduled while its send time is in the future (hidden from the customer). */
+export const isScheduledNotification = (
+  notification: Pick<IAdminNotification, "scheduled_at">,
+): boolean =>
+  !!notification.scheduled_at &&
+  new Date(notification.scheduled_at).getTime() > Date.now();
 
 const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
@@ -31,6 +39,7 @@ export const getColumnsManageNotifications = ({
   sortBy,
   sortOrder,
   onSort,
+  onCancelScheduled,
 }: Props): ColumnDef<IAdminNotification>[] => [
   {
     id: "category",
@@ -156,7 +165,18 @@ export const getColumnsManageNotifications = ({
       <SortableHeader label="Status" field="is_active" sortable={false} />
     ),
     cell({ row }) {
-      const { is_read, read_at } = row.original;
+      const { is_read, read_at, scheduled_at } = row.original;
+      if (isScheduledNotification(row.original) && scheduled_at) {
+        return (
+          <span
+            title={`Will be sent ${dateTimeFormatter.format(new Date(scheduled_at))}`}
+            className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-medium text-[#1D4ED8]"
+          >
+            <CalendarClock aria-hidden="true" className="h-3 w-3" />
+            Scheduled
+          </span>
+        );
+      }
       const Icon = is_read ? CheckCheck : Mail;
       return (
         <span
@@ -184,7 +204,7 @@ export const getColumnsManageNotifications = ({
     size: 190,
     header: () => (
       <SortableHeader
-        label="Sent At"
+        label="Send Time"
         field="created_at"
         currentSortField={sortBy}
         currentSortOrder={sortOrder}
@@ -194,8 +214,31 @@ export const getColumnsManageNotifications = ({
     cell({ row }) {
       return (
         <span className="whitespace-nowrap tabular-nums text-[#6B7280]">
-          {dateTimeFormatter.format(new Date(row.original.created_at))}
+          {dateTimeFormatter.format(
+            new Date(row.original.scheduled_at ?? row.original.created_at),
+          )}
         </span>
+      );
+    },
+  },
+  {
+    id: "actions",
+    size: 120,
+    header: () => <span className="sr-only">Actions</span>,
+    cell({ row }) {
+      const notification = row.original;
+      if (!notification.broadcast_id || !isScheduledNotification(notification)) {
+        return null;
+      }
+      return (
+        <button
+          type="button"
+          onClick={() => onCancelScheduled(notification)}
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#B91C1C] hover:bg-[#FEF2F2]"
+        >
+          <XCircle aria-hidden="true" className="h-3.5 w-3.5" />
+          Cancel
+        </button>
       );
     },
   },
