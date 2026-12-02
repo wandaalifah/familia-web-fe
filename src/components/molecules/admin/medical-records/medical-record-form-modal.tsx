@@ -20,6 +20,10 @@ import {
 import { BaseButton } from "@/src/components/atoms/button";
 import RecordFormSection from "./record-form-section";
 import {
+  MedicalRecordBatchError,
+  type BatchRecordError,
+} from "@/src/utils/medical/batch-errors";
+import {
   getEmptyRecordValues,
   MAX_RECORDS_PER_SUBMIT,
   medicalRecordsFormSchema,
@@ -38,6 +42,9 @@ interface MedicalRecordFormModalProps {
   onSubmit: (records: MedicalRecordFormValues[]) => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
 }
+
+// Fields a server error can be shown on; anything else is shown on the record as a whole
+const RECORD_FIELDS = new Set<string>(Object.keys(getEmptyRecordValues()));
 
 const buildDefaultValues = (
   initialValues?: MedicalRecordFormValues,
@@ -68,6 +75,7 @@ const MedicalRecordFormModal = ({
     handleSubmit,
     reset,
     setFocus,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<MedicalRecordsFormValues>({
     resolver: yupResolver(medicalRecordsFormSchema),
@@ -82,6 +90,8 @@ const MedicalRecordFormModal = ({
   // Collapsed sections stay mounted (just hidden) so their values and pet search survive.
   // Keyed by field id, which changes on reset, so stale entries are harmless.
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(new Set());
+  // Problems the server reported for a whole record, keyed like collapsedIds
+  const [serverErrors, setServerErrors] = useState<Readonly<Record<string, string>>>({});
   // Index of a just-added section that should be scrolled to and focused.
   const pendingFocusIndex = useRef<number | null>(null);
 
@@ -113,22 +123,18 @@ const MedicalRecordFormModal = ({
     append(getEmptyRecordValues());
   };
 
-  // A collapsed section must never hide its own error: open every invalid section,
+  // A collapsed section must never hide its own error: open every section in `indexes`,
   // then bring the first one into view and focus its first invalid field.
-  const handleInvalid = (invalid: FieldErrors<MedicalRecordsFormValues>) => {
-    const invalidIndexes = fields.flatMap((_, index) =>
-      invalid.records?.[index] ? [index] : [],
-    );
-    if (invalidIndexes.length === 0) return;
+  const revealSections = (indexes: number[], firstField?: string) => {
+    if (indexes.length === 0) return;
 
     setCollapsedIds((current) => {
       const next = new Set(current);
-      invalidIndexes.forEach((index) => next.delete(fields[index].id));
+      indexes.forEach((index) => next.delete(fields[index].id));
       return next;
     });
 
-    const firstIndex = invalidIndexes[0];
-    const firstField = Object.keys(invalid.records?.[firstIndex] ?? {})[0];
+    const firstIndex = indexes[0];
     // Wait one frame so the section is expanded (visible) before focusing into it
     requestAnimationFrame(() => {
       document
@@ -137,12 +143,65 @@ const MedicalRecordFormModal = ({
           behavior: prefersReducedMotion() ? "auto" : "smooth",
           block: "start",
         });
-      setFocus(`records.${firstIndex}.${firstField}` as FieldPath<MedicalRecordsFormValues>);
+      if (firstField) {
+        setFocus(`records.${firstIndex}.${firstField}` as FieldPath<MedicalRecordsFormValues>);
+      }
     });
   };
 
+  const handleInvalid = (invalid: FieldErrors<MedicalRecordsFormValues>) => {
+    const invalidIndexes = fields.flatMap((_, index) =>
+      invalid.records?.[index] ? [index] : [],
+    );
+    const firstField = Object.keys(invalid.records?.[invalidIndexes[0]] ?? {})[0];
+    revealSections(invalidIndexes, firstField);
+  };
+
+  // The server rejected the whole batch: put each problem on the record (and field) it names
+  const showServerErrors = (recordErrors: BatchRecordError[]) => {
+    const recordMessages: Record<string, string> = {};
+    const indexes = new Set<number>();
+
+    recordErrors.forEach(({ index, field, message }) => {
+      const item = fields[index];
+      if (!item) return;
+      indexes.add(index);
+
+      if (field && RECORD_FIELDS.has(field)) {
+        setError(`records.${index}.${field}` as FieldPath<MedicalRecordsFormValues>, {
+          type: "server",
+          message,
+        });
+        return;
+      }
+      const text = field ? `${field}: ${message}` : message;
+      recordMessages[item.id] = recordMessages[item.id]
+        ? `${recordMessages[item.id]} ${text}`
+        : text;
+    });
+
+    setServerErrors(recordMessages);
+    const sortedIndexes = [...indexes].sort((a, b) => a - b);
+    // Focus a field of the first section that is brought into view
+    const firstField = recordErrors.find(
+      (error) =>
+        error.index === sortedIndexes[0] && error.field && RECORD_FIELDS.has(error.field),
+    )?.field;
+    revealSections(sortedIndexes, firstField);
+  };
+
   const submit = async ({ records }: MedicalRecordsFormValues) => {
-    await onSubmit(records);
+    setServerErrors({});
+    try {
+      await onSubmit(records);
+    } catch (error) {
+      // The mutation already showed the toast; mark the records the server complained about
+      if (error instanceof MedicalRecordBatchError) {
+        showServerErrors(error.recordErrors);
+        return;
+      }
+      throw error;
+    }
     onOpenChange(false);
   };
 
@@ -182,6 +241,7 @@ const MedicalRecordFormModal = ({
                 collapsed={collapsedIds.has(item.id)}
                 onToggleCollapsed={() => toggleCollapsed(item.id)}
                 onRemove={recordCount > 1 ? () => remove(index) : undefined}
+                serverError={serverErrors[item.id]}
               />
             ))}
 

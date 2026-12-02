@@ -14,6 +14,14 @@ import {
   UPCOMING_DUES_KEY,
 } from "../../../query/admin/medical-records/list";
 import { isApiError } from "@/src/utils/common/server-action";
+import {
+  MedicalRecordBatchError,
+  parseBatchRecordErrors,
+  readServerMessage,
+} from "@/src/utils/medical/batch-errors";
+
+const BATCH_RECORD_ERROR_MESSAGE =
+  "Some records could not be saved. Check the forms marked below.";
 
 // Creating/updating/deleting a record can change both the ledger list and the
 // upcoming-dues schedule, so both query keys are invalidated together.
@@ -57,7 +65,12 @@ export const useCreateMedicalRecordBatchMutation = () => {
       const response = await apiCreateMedicalRecordBatch(records);
 
       if (isApiError(response)) {
-        throw new Error(response.error?.message);
+        const recordErrors = parseBatchRecordErrors(response.error?.data);
+        if (recordErrors.length > 0) {
+          // Nothing was saved (the server rolls back); the form marks the faulty records
+          throw new MedicalRecordBatchError(BATCH_RECORD_ERROR_MESSAGE, recordErrors);
+        }
+        throw new Error(readServerMessage(response.error?.data, response.error?.message));
       }
 
       return response.data;

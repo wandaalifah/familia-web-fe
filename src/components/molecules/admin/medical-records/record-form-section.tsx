@@ -57,6 +57,8 @@ interface RecordFormSectionProps {
   onToggleCollapsed?: () => void;
   /** Omit when this is the only record, so it can't be removed. */
   onRemove?: () => void;
+  /** Problem the server reported for this record as a whole (not tied to one field). */
+  serverError?: string;
 }
 
 /**
@@ -75,6 +77,7 @@ const RecordFormSection = ({
   collapsed = false,
   onToggleCollapsed,
   onRemove,
+  serverError,
 }: RecordFormSectionProps) => {
   const idPrefix = `record-${index}`;
   const field = <K extends keyof MedicalRecordFormValues>(name: K) =>
@@ -121,7 +124,7 @@ const RecordFormSection = ({
 
   const patientName = isEdit ? selectedPet?.label : pickedPet?.name;
   const summary = `${patientName ?? "No patient selected"} · ${TYPE_LABELS[selectedType]}`;
-  const hasErrors = Object.keys(errors).length > 0;
+  const hasErrors = Object.keys(errors).length > 0 || Boolean(serverError);
 
   return (
     <section
@@ -175,6 +178,15 @@ const RecordFormSection = ({
       )}
 
       <div className={cn("grid gap-4", collapsed && "hidden")} id={`${idPrefix}-content`}>
+        {serverError && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-lg bg-[#FEF2F2] px-3 py-2.5 text-sm text-[#B91C1C]"
+          >
+            <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{serverError}</span>
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <label
