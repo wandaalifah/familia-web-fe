@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { Loader2, Stethoscope } from "lucide-react";
+import { Loader2, Plus, Stethoscope } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import { BaseButton } from "@/src/components/atoms/button";
 import RecordFormSection from "./record-form-section";
 import {
   getEmptyRecordValues,
+  MAX_RECORDS_PER_SUBMIT,
   medicalRecordsFormSchema,
   type MedicalRecordFormValues,
   type MedicalRecordsFormValues,
@@ -28,7 +29,8 @@ interface MedicalRecordFormModalProps {
   initialValues?: MedicalRecordFormValues;
   /** Display-only patient info for edit mode, where the patient can't be changed. */
   selectedPet?: { label: string; species: string | null };
-  onSubmit: (values: MedicalRecordFormValues) => void | Promise<void>;
+  /** Receives every record of the form; edit mode always sends exactly one. */
+  onSubmit: (records: MedicalRecordFormValues[]) => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -37,6 +39,14 @@ const buildDefaultValues = (
 ): MedicalRecordsFormValues => ({
   records: [initialValues ?? getEmptyRecordValues()],
 });
+
+const getSubmitLabel = (isEdit: boolean, recordCount: number): string => {
+  if (isEdit) return "Update record";
+  return recordCount > 1 ? `Save ${recordCount} records` : "Save record";
+};
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const MedicalRecordFormModal = ({
   open,
@@ -59,22 +69,64 @@ const MedicalRecordFormModal = ({
     defaultValues: buildDefaultValues(initialValues),
   });
 
-  const { fields } = useFieldArray({ control, name: "records" });
+  const { fields, append, remove } = useFieldArray({ control, name: "records" });
+
+  // Collapsed sections stay mounted (just hidden) so their values and pet search survive.
+  // Keyed by field id, which changes on reset, so stale entries are harmless.
+  const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(new Set());
+  // Index of a just-added section that should be scrolled to and focused.
+  const pendingFocusIndex = useRef<number | null>(null);
 
   useEffect(() => {
     if (open) reset(buildDefaultValues(initialValues));
   }, [open, initialValues, reset]);
 
+  useEffect(() => {
+    const index = pendingFocusIndex.current;
+    if (index === null) return;
+    pendingFocusIndex.current = null;
+
+    document.getElementById(`record-${index}-petId`)?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block: "center",
+    });
+    document.getElementById(`record-${index}-petId`)?.focus();
+  }, [fields.length]);
+
+  const toggleCollapsed = (id: string) =>
+    setCollapsedIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const addRecord = () => {
+    pendingFocusIndex.current = fields.length;
+    append(getEmptyRecordValues());
+  };
+
+  // A collapsed section must never hide its own error
+  const expandSectionsWithErrors = (invalid: FieldErrors<MedicalRecordsFormValues>) =>
+    setCollapsedIds((current) => {
+      const next = new Set(current);
+      fields.forEach((item, index) => {
+        if (invalid.records?.[index]) next.delete(item.id);
+      });
+      return next;
+    });
+
   const submit = async ({ records }: MedicalRecordsFormValues) => {
-    // One record per submit for now; saving several records at once comes with the batch API.
-    await onSubmit(records[0]);
+    await onSubmit(records);
     onOpenChange(false);
   };
+
+  const recordCount = fields.length;
+  const canAddRecord = !isEdit && recordCount < MAX_RECORDS_PER_SUBMIT;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
-        <form onSubmit={handleSubmit(submit)} noValidate>
+        <form onSubmit={handleSubmit(submit, expandSectionsWithErrors)} noValidate>
           <DialogHeader className="flex-row items-start gap-3 p-6 pb-4 pr-12">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#d6c3a5]/30 text-[#5C4A2A]">
               <Stethoscope aria-hidden="true" className="h-5 w-5" />
@@ -85,11 +137,12 @@ const MedicalRecordFormModal = ({
               </DialogTitle>
               <DialogDescription>
                 Record clinical services, vaccinations, or hospitalization details.
+                {!isEdit && " Add more forms to save records for other pets in one go."}
               </DialogDescription>
             </div>
           </DialogHeader>
 
-          <div className="grid gap-6 px-6 py-4">
+          <div className="grid gap-4 px-6 py-4">
             {fields.map((item, index) => (
               <RecordFormSection
                 key={item.id}
@@ -99,8 +152,25 @@ const MedicalRecordFormModal = ({
                 errors={errors.records?.[index]}
                 isEdit={isEdit}
                 selectedPet={selectedPet}
+                showHeader={!isEdit}
+                collapsed={collapsedIds.has(item.id)}
+                onToggleCollapsed={() => toggleCollapsed(item.id)}
+                onRemove={recordCount > 1 ? () => remove(index) : undefined}
               />
             ))}
+
+            {!isEdit && (
+              <BaseButton
+                type="button"
+                variant="outline"
+                className="h-11 w-full border-dashed"
+                disabled={!canAddRecord || isSubmitting}
+                onClick={addRecord}
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Add another form ({recordCount}/{MAX_RECORDS_PER_SUBMIT})
+              </BaseButton>
+            )}
           </div>
 
           <DialogFooter className="mx-0 mb-0 mt-2 gap-2 rounded-b-xl px-6 py-4 sm:gap-2">
@@ -123,10 +193,8 @@ const MedicalRecordFormModal = ({
                   <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
                   Saving…
                 </>
-              ) : isEdit ? (
-                "Update record"
               ) : (
-                "Save record"
+                getSubmitLabel(isEdit, recordCount)
               )}
             </BaseButton>
           </DialogFooter>

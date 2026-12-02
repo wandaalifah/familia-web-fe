@@ -63,12 +63,16 @@ export const medicalRecordSchema = yup.object({
 /** Values of ONE medical record form (one section of the modal). */
 export type MedicalRecordFormValues = yup.InferType<typeof medicalRecordSchema>;
 
+/** Matches the server limit of one batch request. */
+export const MAX_RECORDS_PER_SUBMIT = 10;
+
 /** The modal edits a list of records so the same form can hold several sections. */
 export const medicalRecordsFormSchema = yup.object({
   records: yup
     .array()
     .of(medicalRecordSchema)
     .min(1, "Add at least one record")
+    .max(MAX_RECORDS_PER_SUBMIT, `At most ${MAX_RECORDS_PER_SUBMIT} records at once`)
     .required(),
 });
 

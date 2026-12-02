@@ -8,7 +8,7 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from "react-hook-form";
-import { Info } from "lucide-react";
+import { ChevronDown, Info, Trash2 } from "lucide-react";
 import { BaseInput } from "@/src/components/atoms/input";
 import { cn } from "@/lib/utils";
 import ClinicalFields, {
@@ -28,6 +28,14 @@ import type {
   MedicalRecordsFormValues,
 } from "@/src/utils/medical/record-form";
 
+const TYPE_LABELS: Record<MedicalRecordFormValues["type"], string> = {
+  RAWAT_JALAN: "Rawat Jalan",
+  VACCINE: "Vaccine",
+  DEWORMING: "Deworming",
+  GROOMING: "Grooming",
+  RAWAT_INAP: "Rawat Inap",
+};
+
 const inputClass = (hasError: boolean) =>
   cn(
     "h-11 w-full rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#d6c3a5]/50",
@@ -43,6 +51,12 @@ interface RecordFormSectionProps {
   isEdit: boolean;
   /** Display-only patient info for edit mode, where the patient can't be changed. */
   selectedPet?: { label: string; species: string | null };
+  /** Card with a numbered header (collapse / remove); off for the single edit form. */
+  showHeader?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
+  /** Omit when this is the only record, so it can't be removed. */
+  onRemove?: () => void;
 }
 
 /**
@@ -57,6 +71,10 @@ const RecordFormSection = ({
   errors = {},
   isEdit,
   selectedPet,
+  showHeader = false,
+  collapsed = false,
+  onToggleCollapsed,
+  onRemove,
 }: RecordFormSectionProps) => {
   const idPrefix = `record-${index}`;
   const field = <K extends keyof MedicalRecordFormValues>(name: K) =>
@@ -76,6 +94,7 @@ const RecordFormSection = ({
   // Remember the picked pet's species: it can drop out of the options as the search changes.
   const [pickedPet, setPickedPet] = useState<{
     id: string;
+    name: string;
     species: string | null;
   } | null>(null);
 
@@ -100,324 +119,373 @@ const RecordFormSection = ({
     ? calculateNextDueDate(selectedType, administeredAt, doseNumber)
     : null;
 
+  const patientName = isEdit ? selectedPet?.label : pickedPet?.name;
+  const summary = `${patientName ?? "No patient selected"} · ${TYPE_LABELS[selectedType]}`;
+
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-petId`}
-            className="text-sm font-medium text-[#374151]"
+    <section
+      data-record-index={index}
+      aria-label={`Record ${index + 1}`}
+      className={cn(
+        showHeader && "grid gap-4 rounded-xl border border-[#E5E7EB] bg-white p-4",
+      )}
+    >
+      {showHeader && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-controls={`${idPrefix}-content`}
+            onClick={onToggleCollapsed}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d6c3a5]/50"
           >
-            Patient (Pet) <span className="text-[#DC2626]">*</span>
-          </label>
-          {isEdit ? (
-            <p className="flex h-11 items-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151]">
-              {selectedPet?.label ?? "—"}
-            </p>
-          ) : (
-            <Controller
-              name={field("petId")}
-              control={control}
-              render={({ field: petField }) => (
-                <SearchableSelect
-                  id={`${idPrefix}-petId`}
-                  value={petField.value as string}
-                  onChange={(petId) => {
-                    petField.onChange(petId);
-                    const pet = petOptions.find((opt) => opt.id === petId);
-                    setPickedPet(
-                      pet ? { id: pet.id, species: pet.species } : null,
-                    );
-                  }}
-                  options={petOptions.map((pet) => ({
-                    value: pet.id,
-                    label: `${pet.name} (${pet.users.first_name} ${pet.users.last_name})`,
-                  }))}
-                  onSearchChange={setPetSearch}
-                  isLoading={petOptionsQuery.isFetching}
-                  hasError={!!errors.petId}
-                  placeholder="Select patient..."
-                  searchPlaceholder="Search patient by name…"
-                  emptyText="No patients found"
-                />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#d6c3a5]/30 text-xs font-semibold text-[#5C4A2A]">
+              {index + 1}
+            </span>
+            <span className="truncate text-sm font-medium text-[#1A1A1A]">
+              {summary}
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "ml-auto h-4 w-4 shrink-0 text-[#6B7280] transition-transform",
+                !collapsed && "rotate-180",
               )}
             />
+          </button>
+          {onRemove && (
+            <button
+              type="button"
+              aria-label={`Remove record ${index + 1}`}
+              onClick={onRemove}
+              className="rounded-lg p-2 text-[#B91C1C] hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/30"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+            </button>
           )}
-          {errors.petId && (
-            <p className="text-xs text-[#B91C1C]">{errors.petId.message}</p>
-          )}
-        </div>
-
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-type`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Service Type <span className="text-[#DC2626]">*</span>
-          </label>
-          <select
-            id={`${idPrefix}-type`}
-            className={cn(inputClass(!!errors.type), "cursor-pointer")}
-            {...register(field("type"))}
-          >
-            <option value="RAWAT_JALAN">Rawat Jalan (Outpatient)</option>
-            <option value="VACCINE">Vaccine</option>
-            <option value="DEWORMING">Deworming (Obat Cacing &amp; Kutu)</option>
-            <option value="GROOMING">Grooming</option>
-            <option value="RAWAT_INAP">Rawat Inap (Inpatient)</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-title`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Treatment / Service Title <span className="text-[#DC2626]">*</span>
-          </label>
-          <BaseInput
-            id={`${idPrefix}-title`}
-            placeholder="e.g., Vaksin Tahunan Tricat"
-            className={inputClass(!!errors.title)}
-            {...register(field("title"))}
-          />
-          {errors.title && (
-            <p className="text-xs text-[#B91C1C]">{errors.title.message}</p>
-          )}
-        </div>
-
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-doctor_name`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            {selectedType === "RAWAT_INAP"
-              ? "Responsible Veterinarian (DPJP)"
-              : "Attending Veterinarian"}
-          </label>
-          <BaseInput
-            id={`${idPrefix}-doctor_name`}
-            placeholder="e.g., drh. Anisa Putri"
-            className={inputClass(!!errors.doctor_name)}
-            {...register(field("doctor_name"))}
-          />
-        </div>
-      </div>
-
-      {selectedType === "GROOMING" && (
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-groomer_name`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Groomer
-          </label>
-          <BaseInput
-            id={`${idPrefix}-groomer_name`}
-            placeholder="e.g., Rina"
-            className={inputClass(!!errors.medical_staff_name)}
-            {...register(field("medical_staff_name"))}
-          />
         </div>
       )}
 
-      {selectedType === "VACCINE" && (
-        <div className="grid gap-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/50 p-3">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <label
-                htmlFor={`${idPrefix}-vaccine_name`}
-                className="text-sm font-medium text-[#1E3A8A]"
-              >
-                Vaccine <span className="text-[#DC2626]">*</span>
-              </label>
-              <select
-                id={`${idPrefix}-vaccine_name`}
-                disabled={!selectedSpecies || catalog.isLoading}
-                className={cn(
-                  inputClass(!!errors.vaccine_name),
-                  "cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
+      <div className={cn("grid gap-4", collapsed && "hidden")} id={`${idPrefix}-content`}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <label
+              htmlFor={`${idPrefix}-petId`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              Patient (Pet) <span className="text-[#DC2626]">*</span>
+            </label>
+            {isEdit ? (
+              <p className="flex h-11 items-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151]">
+                {selectedPet?.label ?? "—"}
+              </p>
+            ) : (
+              <Controller
+                name={field("petId")}
+                control={control}
+                render={({ field: petField }) => (
+                  <SearchableSelect
+                    id={`${idPrefix}-petId`}
+                    value={petField.value as string}
+                    onChange={(petId) => {
+                      petField.onChange(petId);
+                      const pet = petOptions.find((opt) => opt.id === petId);
+                      setPickedPet(
+                        pet
+                          ? { id: pet.id, name: pet.name, species: pet.species }
+                          : null,
+                      );
+                    }}
+                    options={petOptions.map((pet) => ({
+                      value: pet.id,
+                      label: `${pet.name} (${pet.users.first_name} ${pet.users.last_name})`,
+                    }))}
+                    onSearchChange={setPetSearch}
+                    isLoading={petOptionsQuery.isFetching}
+                    hasError={!!errors.petId}
+                    placeholder="Select patient..."
+                    searchPlaceholder="Search patient by name…"
+                    emptyText="No patients found"
+                  />
                 )}
-                {...register(field("vaccine_name"))}
-              >
-                <option value="">
-                  {selectedSpecies
-                    ? catalog.isLoading
-                      ? "Loading vaccines..."
-                      : "Select vaccine..."
-                    : "Select patient first..."}
-                </option>
-                {hasLegacyVaccine && (
-                  <option value={selectedVaccine}>{selectedVaccine} (legacy)</option>
-                )}
-                {vaccineOptions.map((vaccine) => (
-                  <option key={vaccine.name} value={vaccine.name}>
-                    {vaccine.name} — {vaccine.description}
-                  </option>
-                ))}
-              </select>
-              {errors.vaccine_name && (
-                <p className="text-xs text-[#B91C1C]">
-                  {errors.vaccine_name.message}
-                </p>
-              )}
-              {catalog.isError && (
-                <p className="text-xs text-[#B91C1C]">
-                  Could not load the vaccine list. Please try again.
-                </p>
-              )}
-            </div>
-
-            <div className="grid gap-1.5">
-              <label
-                htmlFor={`${idPrefix}-dose_number`}
-                className="text-sm font-medium text-[#1E3A8A]"
-              >
-                Dose Number
-              </label>
-              <BaseInput
-                id={`${idPrefix}-dose_number`}
-                type="number"
-                min={1}
-                placeholder="Auto"
-                className={inputClass(!!errors.dose_number)}
-                {...register(field("dose_number"))}
               />
-              {errors.dose_number && (
-                <p className="text-xs text-[#B91C1C]">
-                  {errors.dose_number.message}
-                </p>
-              )}
-            </div>
+            )}
+            {errors.petId && (
+              <p className="text-xs text-[#B91C1C]">{errors.petId.message}</p>
+            )}
           </div>
 
-          <p className="flex items-start gap-2 text-xs text-[#1E3A8A]">
-            <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>
-              Doses 1–{BASIC_VACCINE_DOSES} repeat in 1 month; from dose{" "}
-              {BASIC_VACCINE_DOSES + 1} the booster is yearly. Deworming &amp; flea
-              treatment must be given at least 7 days before the vaccine, and the owner
-              is reminded 14 days before.
-            </span>
-          </p>
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-administered_at`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Administered Date &amp; Time <span className="text-[#DC2626]">*</span>
-          </label>
-          <BaseInput
-            id={`${idPrefix}-administered_at`}
-            type="datetime-local"
-            className={inputClass(!!errors.administered_at)}
-            {...register(field("administered_at"))}
-          />
-        </div>
-
-        {selectedType === "RAWAT_INAP" ? (
           <div className="grid gap-1.5">
             <label
-              htmlFor={`${idPrefix}-discharged_at`}
+              htmlFor={`${idPrefix}-type`}
               className="text-sm font-medium text-[#374151]"
             >
-              Discharged Date (Leave blank if still admitted)
+              Service Type <span className="text-[#DC2626]">*</span>
+            </label>
+            <select
+              id={`${idPrefix}-type`}
+              className={cn(inputClass(!!errors.type), "cursor-pointer")}
+              {...register(field("type"))}
+            >
+              <option value="RAWAT_JALAN">Rawat Jalan (Outpatient)</option>
+              <option value="VACCINE">Vaccine</option>
+              <option value="DEWORMING">Deworming (Obat Cacing &amp; Kutu)</option>
+              <option value="GROOMING">Grooming</option>
+              <option value="RAWAT_INAP">Rawat Inap (Inpatient)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <label
+              htmlFor={`${idPrefix}-title`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              Treatment / Service Title <span className="text-[#DC2626]">*</span>
             </label>
             <BaseInput
-              id={`${idPrefix}-discharged_at`}
-              type="date"
-              className={inputClass(!!errors.discharged_at)}
-              {...register(field("discharged_at"))}
+              id={`${idPrefix}-title`}
+              placeholder="e.g., Vaksin Tahunan Tricat"
+              className={inputClass(!!errors.title)}
+              {...register(field("title"))}
+            />
+            {errors.title && (
+              <p className="text-xs text-[#B91C1C]">{errors.title.message}</p>
+            )}
+          </div>
+
+          <div className="grid gap-1.5">
+            <label
+              htmlFor={`${idPrefix}-doctor_name`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              {selectedType === "RAWAT_INAP"
+                ? "Responsible Veterinarian (DPJP)"
+                : "Attending Veterinarian"}
+            </label>
+            <BaseInput
+              id={`${idPrefix}-doctor_name`}
+              placeholder="e.g., drh. Anisa Putri"
+              className={inputClass(!!errors.doctor_name)}
+              {...register(field("doctor_name"))}
             />
           </div>
-        ) : hasAutoNextDueDate(selectedType) ? (
-          <div className="grid gap-1.5">
-            <span className="text-sm font-medium text-[#374151]">
-              Next Due Date (calculated by the server)
-            </span>
-            <p className="flex h-11 items-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151]">
-              {autoNextDueDate ??
-                (selectedType === "VACCINE" ? "Preview after dose is known" : "—")}
-            </p>
-          </div>
-        ) : (
+        </div>
+
+        {selectedType === "GROOMING" && (
           <div className="grid gap-1.5">
             <label
-              htmlFor={`${idPrefix}-next_due_date`}
+              htmlFor={`${idPrefix}-groomer_name`}
               className="text-sm font-medium text-[#374151]"
             >
-              Next Due / Follow-up Date
+              Groomer
             </label>
             <BaseInput
-              id={`${idPrefix}-next_due_date`}
-              type="date"
-              className={inputClass(!!errors.next_due_date)}
-              {...register(field("next_due_date"))}
+              id={`${idPrefix}-groomer_name`}
+              placeholder="e.g., Rina"
+              className={inputClass(!!errors.medical_staff_name)}
+              {...register(field("medical_staff_name"))}
             />
           </div>
         )}
-      </div>
 
-      {isClinicalType ? (
-        <ClinicalFields
-          type={selectedType}
-          register={registerField}
-          errors={errors}
-          idPrefix={idPrefix}
-        />
-      ) : (
+        {selectedType === "VACCINE" && (
+          <div className="grid gap-3 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/50 p-3">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor={`${idPrefix}-vaccine_name`}
+                  className="text-sm font-medium text-[#1E3A8A]"
+                >
+                  Vaccine <span className="text-[#DC2626]">*</span>
+                </label>
+                <select
+                  id={`${idPrefix}-vaccine_name`}
+                  disabled={!selectedSpecies || catalog.isLoading}
+                  className={cn(
+                    inputClass(!!errors.vaccine_name),
+                    "cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
+                  )}
+                  {...register(field("vaccine_name"))}
+                >
+                  <option value="">
+                    {selectedSpecies
+                      ? catalog.isLoading
+                        ? "Loading vaccines..."
+                        : "Select vaccine..."
+                      : "Select patient first..."}
+                  </option>
+                  {hasLegacyVaccine && (
+                    <option value={selectedVaccine}>{selectedVaccine} (legacy)</option>
+                  )}
+                  {vaccineOptions.map((vaccine) => (
+                    <option key={vaccine.name} value={vaccine.name}>
+                      {vaccine.name} — {vaccine.description}
+                    </option>
+                  ))}
+                </select>
+                {errors.vaccine_name && (
+                  <p className="text-xs text-[#B91C1C]">
+                    {errors.vaccine_name.message}
+                  </p>
+                )}
+                {catalog.isError && (
+                  <p className="text-xs text-[#B91C1C]">
+                    Could not load the vaccine list. Please try again.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor={`${idPrefix}-dose_number`}
+                  className="text-sm font-medium text-[#1E3A8A]"
+                >
+                  Dose Number
+                </label>
+                <BaseInput
+                  id={`${idPrefix}-dose_number`}
+                  type="number"
+                  min={1}
+                  placeholder="Auto"
+                  className={inputClass(!!errors.dose_number)}
+                  {...register(field("dose_number"))}
+                />
+                {errors.dose_number && (
+                  <p className="text-xs text-[#B91C1C]">
+                    {errors.dose_number.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <p className="flex items-start gap-2 text-xs text-[#1E3A8A]">
+              <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Doses 1–{BASIC_VACCINE_DOSES} repeat in 1 month; from dose{" "}
+                {BASIC_VACCINE_DOSES + 1} the booster is yearly. Deworming &amp; flea
+                treatment must be given at least 7 days before the vaccine, and the owner
+                is reminded 14 days before.
+              </span>
+            </p>
+          </div>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <VitalsFields register={registerField} errors={errors} idPrefix={idPrefix} />
-        </div>
-      )}
+          <div className="grid gap-1.5">
+            <label
+              htmlFor={`${idPrefix}-administered_at`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              Administered Date &amp; Time <span className="text-[#DC2626]">*</span>
+            </label>
+            <BaseInput
+              id={`${idPrefix}-administered_at`}
+              type="datetime-local"
+              className={inputClass(!!errors.administered_at)}
+              {...register(field("administered_at"))}
+            />
+          </div>
 
-      {selectedType !== "RAWAT_INAP" && (
-        <div className="grid gap-1.5">
-          <label
-            htmlFor={`${idPrefix}-notes`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Notes / Post-Treatment Instructions
-          </label>
-          <textarea
-            id={`${idPrefix}-notes`}
-            rows={2}
-            placeholder="Instructions for pet owner..."
-            className="w-full rounded-lg border border-[#D1D5DB] p-3 text-sm text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#d6c3a5]/50"
-            {...register(field("notes"))}
-          />
+          {selectedType === "RAWAT_INAP" ? (
+            <div className="grid gap-1.5">
+              <label
+                htmlFor={`${idPrefix}-discharged_at`}
+                className="text-sm font-medium text-[#374151]"
+              >
+                Discharged Date (Leave blank if still admitted)
+              </label>
+              <BaseInput
+                id={`${idPrefix}-discharged_at`}
+                type="date"
+                className={inputClass(!!errors.discharged_at)}
+                {...register(field("discharged_at"))}
+              />
+            </div>
+          ) : hasAutoNextDueDate(selectedType) ? (
+            <div className="grid gap-1.5">
+              <span className="text-sm font-medium text-[#374151]">
+                Next Due Date (calculated by the server)
+              </span>
+              <p className="flex h-11 items-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151]">
+                {autoNextDueDate ??
+                  (selectedType === "VACCINE" ? "Preview after dose is known" : "—")}
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-1.5">
+              <label
+                htmlFor={`${idPrefix}-next_due_date`}
+                className="text-sm font-medium text-[#374151]"
+              >
+                Next Due / Follow-up Date
+              </label>
+              <BaseInput
+                id={`${idPrefix}-next_due_date`}
+                type="date"
+                className={inputClass(!!errors.next_due_date)}
+                {...register(field("next_due_date"))}
+              />
+            </div>
+          )}
         </div>
-      )}
 
-      {!isEdit && (
-        <div className="grid gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-          <label
-            htmlFor={`${idPrefix}-award_points`}
-            className="text-sm font-medium text-[#374151]"
-          >
-            Award Loyalty Points to Owner (Optional)
-          </label>
-          <BaseInput
-            id={`${idPrefix}-award_points`}
-            type="number"
-            min={0}
-            placeholder="0"
-            className={inputClass(!!errors.award_points)}
-            {...register(field("award_points"))}
+        {isClinicalType ? (
+          <ClinicalFields
+            type={selectedType}
+            register={registerField}
+            errors={errors}
+            idPrefix={idPrefix}
           />
-          <p className="text-xs text-[#6B7280]">
-            Credits the owner&apos;s point balance immediately on save. The owner
-            must already have a membership, or saving will fail.
-          </p>
-        </div>
-      )}
-    </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <VitalsFields register={registerField} errors={errors} idPrefix={idPrefix} />
+          </div>
+        )}
+
+        {selectedType !== "RAWAT_INAP" && (
+          <div className="grid gap-1.5">
+            <label
+              htmlFor={`${idPrefix}-notes`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              Notes / Post-Treatment Instructions
+            </label>
+            <textarea
+              id={`${idPrefix}-notes`}
+              rows={2}
+              placeholder="Instructions for pet owner..."
+              className="w-full rounded-lg border border-[#D1D5DB] p-3 text-sm text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#d6c3a5]/50"
+              {...register(field("notes"))}
+            />
+          </div>
+        )}
+
+        {!isEdit && (
+          <div className="grid gap-1.5 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3">
+            <label
+              htmlFor={`${idPrefix}-award_points`}
+              className="text-sm font-medium text-[#374151]"
+            >
+              Award Loyalty Points to Owner (Optional)
+            </label>
+            <BaseInput
+              id={`${idPrefix}-award_points`}
+              type="number"
+              min={0}
+              placeholder="0"
+              className={inputClass(!!errors.award_points)}
+              {...register(field("award_points"))}
+            />
+            <p className="text-xs text-[#6B7280]">
+              Credits the owner&apos;s point balance immediately on save. The owner
+              must already have a membership, or saving will fail.
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 

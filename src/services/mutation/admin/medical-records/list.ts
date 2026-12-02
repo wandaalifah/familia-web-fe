@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   apiCreateMedicalRecord,
+  apiCreateMedicalRecordBatch,
   apiDeleteMedicalRecord,
   apiUpdateMedicalRecord,
   ICreateMedicalRecordBody,
@@ -33,6 +34,27 @@ export const useCreateMedicalRecordMutation = () => {
     meta: { successMessage: "Medical record created." },
     mutationFn: async (body: ICreateMedicalRecordBody) => {
       const response = await apiCreateMedicalRecord(body);
+
+      if (isApiError(response)) {
+        throw new Error(response.error?.message);
+      }
+
+      return response.data;
+    },
+    onSuccess: invalidate,
+  });
+};
+
+export const useCreateMedicalRecordBatchMutation = () => {
+  const invalidate = useInvalidateMedicalRecords();
+
+  return useMutation({
+    meta: {
+      successMessage: (result: unknown[] | undefined) =>
+        `${result?.length ?? 0} medical records created.`,
+    },
+    mutationFn: async (records: ICreateMedicalRecordBody[]) => {
+      const response = await apiCreateMedicalRecordBatch(records);
 
       if (isApiError(response)) {
         throw new Error(response.error?.message);
