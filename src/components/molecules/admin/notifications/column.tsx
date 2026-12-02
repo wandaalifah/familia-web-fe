@@ -1,12 +1,10 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { CalendarClock, CheckCheck, Mail, Pill, Syringe } from "lucide-react";
+import { CheckCheck, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  IAdminNotification,
-  NotificationCategory,
-} from "@/src/interfaces/admin/notifications/list";
+import { IAdminNotification } from "@/src/interfaces/admin/notifications/list";
+import { getNotificationCategoryMeta } from "@/src/utils/common/notification-category";
 import {
   SortableField,
   SortableHeader,
@@ -29,27 +27,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-const CATEGORY_BADGE: Record<
-  NotificationCategory,
-  { label: string; className: string; icon: typeof Syringe }
-> = {
-  PRE_VACCINE_DEWORMING: {
-    label: "Pre-Vaccine Deworming",
-    className: "bg-amber-50 text-amber-800",
-    icon: Pill,
-  },
-  VACCINE_REMINDER: {
-    label: "Vaccine Reminder",
-    className: "bg-sky-50 text-sky-700",
-    icon: Syringe,
-  },
-  DEWORMING_ROUTINE: {
-    label: "Routine Deworming",
-    className: "bg-emerald-50 text-emerald-700",
-    icon: CalendarClock,
-  },
-};
-
 export const getColumnsManageNotifications = ({
   sortBy,
   sortOrder,
@@ -63,17 +40,17 @@ export const getColumnsManageNotifications = ({
       <SortableHeader label="Category" field="type" sortable={false} />
     ),
     cell({ row }) {
-      const badge = CATEGORY_BADGE[row.original.category];
+      const badge = getNotificationCategoryMeta(row.original.category);
       const Icon = badge.icon;
       return (
         <span
           className={cn(
             "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
-            badge.className,
+            badge.adminClassName,
           )}
         >
           <Icon aria-hidden="true" className="h-3 w-3" />
-          {badge.label}
+          {badge.adminLabel}
         </span>
       );
     },
@@ -118,7 +95,9 @@ export const getColumnsManageNotifications = ({
     size: 170,
     header: () => <SortableHeader label="Pet" field="name" sortable={false} />,
     cell({ row }) {
-      const { name, species } = row.original.pet;
+      const pet = row.original.pet;
+      if (!pet) return <span className="text-[#6B7280]">-</span>;
+      const { name, species } = pet;
       return (
         <span className="block truncate">
           {name}

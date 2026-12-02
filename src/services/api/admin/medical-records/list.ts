@@ -69,6 +69,8 @@ export interface ICreateMedicalRecordBody {
   treatment?: string;
   prescription?: string;
   notes?: string;
+  /** Optional note for the owner at discharge; RAWAT_INAP only. */
+  discharge_notes?: string;
   vaccine_name?: string;
   dose_number?: number;
   /** ISO datetime ending in Z. */
@@ -122,6 +124,23 @@ export const apiDeleteMedicalRecord = async (id: string) => {
   try {
     const response = await api.delete<IGlobalResponseDto<IMedicalRecord>>(
       `/admin/medical-history/delete/${id}`,
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    return handleAxiosError(error);
+  }
+};
+
+// Saves every record or none of them (one transaction on the server); each record has its own petId.
+export const apiCreateMedicalRecordBatch = async (
+  records: ICreateMedicalRecordBody[],
+) => {
+  try {
+    const response = await api.post<IGlobalResponseDto<IMedicalRecord[]>>(
+      "/admin/medical-history/create-batch",
+      { records },
     );
 
     return response.data;

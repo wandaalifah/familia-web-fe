@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, BellRing, CheckCheck, Pill, Syringe } from "lucide-react";
-import {
-  IUserNotification,
-  NotificationCategory,
-} from "@/src/interfaces/user/notification";
+import { Bell, BellRing, CheckCheck } from "lucide-react";
+import { IUserNotification } from "@/src/interfaces/user/notification";
+import { getNotificationCategoryMeta } from "@/src/utils/common/notification-category";
 import { useUserNotificationsQuery } from "@/src/services/query/user/notification";
 import {
   useMarkAllNotificationsReadMutation,
@@ -20,27 +18,6 @@ const FILTERS: { value: ReadFilter; label: string }[] = [
   { value: "all", label: "Semua" },
   { value: "unread", label: "Belum Dibaca" },
 ];
-
-const CATEGORY_META: Record<
-  NotificationCategory,
-  { label: string; icon: typeof Syringe; className: string }
-> = {
-  VACCINE_REMINDER: {
-    label: "Jadwal Vaksin",
-    icon: Syringe,
-    className: "bg-sky-100 text-sky-800",
-  },
-  PRE_VACCINE_DEWORMING: {
-    label: "Obat Cacing & Kutu",
-    icon: Pill,
-    className: "bg-amber-100 text-amber-900",
-  },
-  DEWORMING_ROUTINE: {
-    label: "Obat Cacing Rutin",
-    icon: Pill,
-    className: "bg-emerald-100 text-emerald-800",
-  },
-};
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("id-ID", {
@@ -61,7 +38,7 @@ const NotificationItem = ({
   isMarking,
   onMarkRead,
 }: NotificationItemProps) => {
-  const meta = CATEGORY_META[notification.category];
+  const meta = getNotificationCategoryMeta(notification.category);
   const Icon = meta.icon;
 
   return (
@@ -75,10 +52,10 @@ const NotificationItem = ({
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase inline-flex items-center gap-1 ${meta.className}`}
+            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase inline-flex items-center gap-1 ${meta.memberClassName}`}
           >
             <Icon className="w-3 h-3" />
-            {meta.label}
+            {meta.memberLabel}
           </span>
           {!notification.is_read && (
             <span className="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">
@@ -91,7 +68,17 @@ const NotificationItem = ({
         </h4>
         <p className="text-slate-600 leading-relaxed">{notification.message}</p>
         <p className="text-[11px] text-slate-400">
-          Jatuh tempo {formatDate(notification.target_due_date)}
+          {[
+            notification.pet?.name,
+            notification.target_due_date
+              ? `Jatuh tempo ${formatDate(notification.target_due_date)}`
+              : null,
+            notification.is_read && notification.read_at
+              ? `Dibaca ${formatDate(notification.read_at)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" • ")}
         </p>
       </div>
 
@@ -135,10 +122,10 @@ const MembershipNotificationsSection = () => {
         <div>
           <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <BellRing className="w-5 h-5 text-amber-500" />
-            Pengingat Kesehatan Anabul
+            Notifikasi
           </h3>
           <p className="text-xs text-slate-500">
-            Pengingat vaksin dan obat cacing &amp; kutu untuk hewan peliharaan Anda.
+            Pengingat jadwal, kontrol, grooming, dan informasi untuk anabul Anda.
           </p>
         </div>
 
@@ -182,9 +169,9 @@ const MembershipNotificationsSection = () => {
       {!isLoading && !isError && items.length === 0 && (
         <div className="py-10 flex flex-col items-center gap-2 text-center text-slate-500">
           <Bell className="w-8 h-8 text-stone-300" />
-          <p className="text-sm font-semibold">Belum ada pengingat</p>
+          <p className="text-sm font-semibold">Belum ada notifikasi</p>
           <p className="text-xs">
-            Pengingat akan muncul saat jadwal vaksin atau obat cacing anabul Anda mendekat.
+            Notifikasi akan muncul saat ada jadwal atau informasi baru untuk anabul Anda.
           </p>
         </div>
       )}

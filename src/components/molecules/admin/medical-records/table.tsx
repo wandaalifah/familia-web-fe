@@ -13,6 +13,7 @@ import MedicalRecordFormModal, {
 import DeleteMedicalRecordModal from "./delete-medical-record-modal";
 import { useMedicalRecordListQuery } from "@/src/services/query/admin/medical-records/list";
 import {
+  useCreateMedicalRecordBatchMutation,
   useCreateMedicalRecordMutation,
   useDeleteMedicalRecordMutation,
   useUpdateMedicalRecordMutation,
@@ -52,6 +53,7 @@ const MedicalRecordTable = () => {
   const pagination = data?.pagination ?? undefined;
 
   const createMutation = useCreateMedicalRecordMutation();
+  const createBatchMutation = useCreateMedicalRecordBatchMutation();
   const updateMutation = useUpdateMedicalRecordMutation();
   const deleteMutation = useDeleteMedicalRecordMutation();
 
@@ -88,18 +90,25 @@ const MedicalRecordTable = () => {
         ? toIsoDateTime(values.next_due_date)
         : undefined,
     notes: values.notes || undefined,
+    // Optional note for the owner at discharge; only meaningful for inpatient stays
+    discharge_notes:
+      values.type === "RAWAT_INAP" ? values.discharge_notes || undefined : undefined,
     doctor_name: values.doctor_name || undefined,
     medical_staff_name: values.medical_staff_name || undefined,
     award_points: values.award_points || undefined,
   });
 
-  const handleCreate = async (values: MedicalRecordFormValues) => {
+  const handleCreate = async (records: MedicalRecordFormValues[]) => {
     // Success/error toasts come from the global MutationCache handler; a rejection
     // propagates so the form modal stays open.
-    await createMutation.mutateAsync(buildBody(values));
+    if (records.length === 1) {
+      await createMutation.mutateAsync(buildBody(records[0]));
+      return;
+    }
+    await createBatchMutation.mutateAsync(records.map(buildBody));
   };
 
-  const handleUpdate = async (values: MedicalRecordFormValues) => {
+  const handleUpdate = async ([values]: MedicalRecordFormValues[]) => {
     if (!selected) return;
     const body = buildBody(values);
     delete body.award_points;
@@ -198,6 +207,7 @@ const MedicalRecordTable = () => {
             treatment: selected.treatment ?? "",
             prescription: selected.prescription ?? "",
             notes: selected.notes ?? "",
+            discharge_notes: selected.discharge_notes ?? "",
             award_points: 0,
           }
         }

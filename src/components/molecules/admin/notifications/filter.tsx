@@ -1,5 +1,6 @@
 "use client";
 
+import { NOTIFICATION_CATEGORIES } from "@/src/utils/common/notification-category";
 import TableFilter, { FilterConfig } from "../../global/table-filter";
 
 interface Props {
@@ -15,9 +16,10 @@ const NOTIFICATION_FILTER_CONFIG: FilterConfig[] = [
     type: "select",
     options: [
       { label: "All Categories", value: "ALL" },
-      { label: "Pre-Vaccine Deworming", value: "PRE_VACCINE_DEWORMING" },
-      { label: "Vaccine Reminder", value: "VACCINE_REMINDER" },
-      { label: "Routine Deworming", value: "DEWORMING_ROUTINE" },
+      ...Object.entries(NOTIFICATION_CATEGORIES).map(([value, meta]) => ({
+        label: meta.adminLabel,
+        value,
+      })),
     ],
   },
   {

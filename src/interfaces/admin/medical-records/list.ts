@@ -61,6 +61,8 @@ export interface IMedicalRecord {
   treatment: string | null;
   prescription: string | null;
   notes: string | null;
+  /** Optional note for the owner at discharge; RAWAT_INAP only. */
+  discharge_notes: string | null;
   vaccine_name: string | null;
   /** Vaccine dose (1-based); only for VACCINE records. */
   dose_number: number | null;

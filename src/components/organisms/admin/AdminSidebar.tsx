@@ -21,12 +21,11 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
   { label: "Membership", href: "/admin/membership", icon: Users },
+  { label: "Pets", href: "/admin/pets", icon: PawPrint },
+  { label: "Medical Records", href: "/admin/medical-records", icon: Stethoscope },
   { label: "Points", href: "/admin/points", icon: Star },
   { label: "Tiers", href: "/admin/tiers", icon: Layers },
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
-  { label: "Pets", href: "/admin/pets", icon: PawPrint },
-  { label: "Medical Records", href: "/admin/medical-records", icon: Stethoscope },
-  { label: "Notifications", href: "/admin/notifications", icon: Bell },
 ];
 
 const focusRing =
