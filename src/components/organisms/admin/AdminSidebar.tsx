@@ -26,6 +26,7 @@ const navItems = [
   { label: "Points", href: "/admin/points", icon: Star },
   { label: "Tiers", href: "/admin/tiers", icon: Layers },
   { label: "Coupons", href: "/admin/coupons", icon: Ticket },
+  { label: "Notifications", href: "/admin/notifications", icon: Bell },
 ];
 
 const focusRing =
