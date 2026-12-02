@@ -8,7 +8,7 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from "react-hook-form";
-import { ChevronDown, Info, Trash2 } from "lucide-react";
+import { ChevronDown, Info, Trash2, TriangleAlert } from "lucide-react";
 import { BaseInput } from "@/src/components/atoms/input";
 import { cn } from "@/lib/utils";
 import ClinicalFields, {
@@ -121,13 +121,15 @@ const RecordFormSection = ({
 
   const patientName = isEdit ? selectedPet?.label : pickedPet?.name;
   const summary = `${patientName ?? "No patient selected"} · ${TYPE_LABELS[selectedType]}`;
+  const hasErrors = Object.keys(errors).length > 0;
 
   return (
     <section
       data-record-index={index}
       aria-label={`Record ${index + 1}`}
       className={cn(
-        showHeader && "grid gap-4 rounded-xl border border-[#E5E7EB] bg-white p-4",
+        showHeader && "grid gap-4 rounded-xl border bg-white p-4",
+        showHeader && (hasErrors ? "border-[#DC2626]" : "border-[#E5E7EB]"),
       )}
     >
       {showHeader && (
@@ -145,6 +147,12 @@ const RecordFormSection = ({
             <span className="truncate text-sm font-medium text-[#1A1A1A]">
               {summary}
             </span>
+            {hasErrors && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#B91C1C]">
+                <TriangleAlert aria-hidden="true" className="h-3 w-3" />
+                Needs attention
+              </span>
+            )}
             <ChevronDown
               aria-hidden="true"
               className={cn(
@@ -399,9 +407,15 @@ const RecordFormSection = ({
               <BaseInput
                 id={`${idPrefix}-discharged_at`}
                 type="date"
+                aria-invalid={!!errors.discharged_at}
                 className={inputClass(!!errors.discharged_at)}
                 {...register(field("discharged_at"))}
               />
+              {errors.discharged_at && (
+                <p className="text-xs text-[#B91C1C]">
+                  {errors.discharged_at.message}
+                </p>
+              )}
             </div>
           ) : hasAutoNextDueDate(selectedType) ? (
             <div className="grid gap-1.5">

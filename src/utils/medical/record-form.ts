@@ -2,16 +2,40 @@ import * as yup from "yup";
 import { MedicalRecordType } from "@/src/interfaces/admin/medical-records/list";
 import { nowDateTimeLocal } from "./datetime";
 
-// Blank input = not recorded (undefined), otherwise a non-negative number.
-const optionalNumber = (label: string) =>
-  yup
+interface NumberLimits {
+  moreThan?: number;
+  min?: number;
+  max?: number;
+}
+
+// Blank input = not recorded (undefined). The limits mirror the server so a wrong value is
+// reported next to its field instead of as a failed request.
+const optionalNumber = (label: string, { moreThan, min, max }: NumberLimits) => {
+  let schema = yup
     .number()
     .transform((value, original) =>
       original === "" || original == null ? undefined : value,
     )
-    .typeError(`${label} must be a number`)
-    .min(0, `${label} cannot be negative`)
-    .optional();
+    .typeError(`${label} must be a number`);
+
+  if (moreThan !== undefined) {
+    schema = schema.moreThan(moreThan, `${label} must be greater than ${moreThan}`);
+  }
+  if (min !== undefined) {
+    schema = schema.min(min, `${label} must be at least ${min}`);
+  }
+  if (max !== undefined) {
+    schema = schema.max(max, `${label} must be at most ${max}`);
+  }
+  return schema.optional();
+};
+
+// Both values come from inputs without a meaningful time zone: "YYYY-MM-DD" (discharge date)
+// and "YYYY-MM-DDTHH:mm" (administered), so they are compared by calendar day.
+const isDischargeOnOrAfterAdministered = (
+  dischargedAt: string,
+  administeredAt: string,
+): boolean => dischargedAt >= administeredAt.slice(0, 10);
 
 export const medicalRecordSchema = yup.object({
   petId: yup.string().required("Patient (Pet) is required"),
@@ -37,14 +61,29 @@ export const medicalRecordSchema = yup.object({
     .optional(),
   administered_at: yup.string().required("Treatment date is required"),
   next_due_date: yup.string().optional().default(""),
-  discharged_at: yup.string().optional().default(""),
+  discharged_at: yup
+    .string()
+    .optional()
+    .default("")
+    .test(
+      "not-before-administered",
+      "Discharge date cannot be earlier than the administered date",
+      function (value) {
+        const { type, administered_at } = this.parent as {
+          type?: string;
+          administered_at?: string;
+        };
+        if (type !== "RAWAT_INAP" || !value || !administered_at) return true;
+        return isDischargeOnOrAfterAdministered(value, administered_at);
+      },
+    ),
   doctor_name: yup.string().trim().optional().default(""),
   medical_staff_name: yup.string().trim().optional().default(""),
   complaint: yup.string().trim().optional().default(""),
   clinical_signs: yup.string().trim().optional().default(""),
   diagnosis: yup.string().trim().optional().default(""),
-  weight: optionalNumber("Weight"),
-  temperature: optionalNumber("Temperature"),
+  weight: optionalNumber("Weight", { moreThan: 0, max: 500 }),
+  temperature: optionalNumber("Temperature", { min: 20, max: 50 }),
   appetite: yup.string().trim().optional().default(""),
   defecation: yup.string().trim().optional().default(""),
   urination: yup.string().trim().optional().default(""),

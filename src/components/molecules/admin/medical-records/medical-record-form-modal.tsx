@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
+import {
+  useFieldArray,
+  useForm,
+  type FieldErrors,
+  type FieldPath,
+} from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { Loader2, Plus, Stethoscope } from "lucide-react";
 import {
@@ -62,10 +67,13 @@ const MedicalRecordFormModal = ({
     control,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<MedicalRecordsFormValues>({
     resolver: yupResolver(medicalRecordsFormSchema),
     mode: "onTouched",
+    // Own handling below: the first invalid field may sit in a collapsed section
+    shouldFocusError: false,
     defaultValues: buildDefaultValues(initialValues),
   });
 
@@ -105,15 +113,33 @@ const MedicalRecordFormModal = ({
     append(getEmptyRecordValues());
   };
 
-  // A collapsed section must never hide its own error
-  const expandSectionsWithErrors = (invalid: FieldErrors<MedicalRecordsFormValues>) =>
+  // A collapsed section must never hide its own error: open every invalid section,
+  // then bring the first one into view and focus its first invalid field.
+  const handleInvalid = (invalid: FieldErrors<MedicalRecordsFormValues>) => {
+    const invalidIndexes = fields.flatMap((_, index) =>
+      invalid.records?.[index] ? [index] : [],
+    );
+    if (invalidIndexes.length === 0) return;
+
     setCollapsedIds((current) => {
       const next = new Set(current);
-      fields.forEach((item, index) => {
-        if (invalid.records?.[index]) next.delete(item.id);
-      });
+      invalidIndexes.forEach((index) => next.delete(fields[index].id));
       return next;
     });
+
+    const firstIndex = invalidIndexes[0];
+    const firstField = Object.keys(invalid.records?.[firstIndex] ?? {})[0];
+    // Wait one frame so the section is expanded (visible) before focusing into it
+    requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-record-index="${firstIndex}"]`)
+        ?.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
+      setFocus(`records.${firstIndex}.${firstField}` as FieldPath<MedicalRecordsFormValues>);
+    });
+  };
 
   const submit = async ({ records }: MedicalRecordsFormValues) => {
     await onSubmit(records);
@@ -126,7 +152,7 @@ const MedicalRecordFormModal = ({
   return (
     <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
       <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
-        <form onSubmit={handleSubmit(submit, expandSectionsWithErrors)} noValidate>
+        <form onSubmit={handleSubmit(submit, handleInvalid)} noValidate>
           <DialogHeader className="flex-row items-start gap-3 p-6 pb-4 pr-12">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#d6c3a5]/30 text-[#5C4A2A]">
               <Stethoscope aria-hidden="true" className="h-5 w-5" />
