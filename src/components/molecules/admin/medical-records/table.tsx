@@ -13,6 +13,7 @@ import MedicalRecordFormModal, {
 import DeleteMedicalRecordModal from "./delete-medical-record-modal";
 import { useMedicalRecordListQuery } from "@/src/services/query/admin/medical-records/list";
 import {
+  useCreateMedicalRecordBatchMutation,
   useCreateMedicalRecordMutation,
   useDeleteMedicalRecordMutation,
   useUpdateMedicalRecordMutation,
@@ -52,6 +53,7 @@ const MedicalRecordTable = () => {
   const pagination = data?.pagination ?? undefined;
 
   const createMutation = useCreateMedicalRecordMutation();
+  const createBatchMutation = useCreateMedicalRecordBatchMutation();
   const updateMutation = useUpdateMedicalRecordMutation();
   const deleteMutation = useDeleteMedicalRecordMutation();
 
@@ -96,13 +98,17 @@ const MedicalRecordTable = () => {
     award_points: values.award_points || undefined,
   });
 
-  const handleCreate = async (values: MedicalRecordFormValues) => {
+  const handleCreate = async (records: MedicalRecordFormValues[]) => {
     // Success/error toasts come from the global MutationCache handler; a rejection
     // propagates so the form modal stays open.
-    await createMutation.mutateAsync(buildBody(values));
+    if (records.length === 1) {
+      await createMutation.mutateAsync(buildBody(records[0]));
+      return;
+    }
+    await createBatchMutation.mutateAsync(records.map(buildBody));
   };
 
-  const handleUpdate = async (values: MedicalRecordFormValues) => {
+  const handleUpdate = async ([values]: MedicalRecordFormValues[]) => {
     if (!selected) return;
     const body = buildBody(values);
     delete body.award_points;

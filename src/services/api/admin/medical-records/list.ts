@@ -132,3 +132,20 @@ export const apiDeleteMedicalRecord = async (id: string) => {
     return handleAxiosError(error);
   }
 };
+
+// Saves every record or none of them (one transaction on the server); each record has its own petId.
+export const apiCreateMedicalRecordBatch = async (
+  records: ICreateMedicalRecordBody[],
+) => {
+  try {
+    const response = await api.post<IGlobalResponseDto<IMedicalRecord[]>>(
+      "/admin/medical-history/create-batch",
+      { records },
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    return handleAxiosError(error);
+  }
+};
