@@ -8,6 +8,7 @@ import { LogOut } from "lucide-react";
 import { useLogoutUserMutation } from "@/src/services/mutation/login/user";
 import { clearSession } from "@/src/services/session/session";
 import { useMemberMembershipStore } from "@/src/store/member/membership";
+import NotificationBell from "@/src/components/molecules/membership/NotificationBell";
 import QrMemberCardModal from "@/src/components/molecules/membership/QrMemberCardModal";
 
 const MemberHeader = () => {
@@ -59,6 +60,8 @@ const MemberHeader = () => {
             <QrCode className="w-4 h-4 text-[#B88E39]" />
             <span>Kartu Member QR</span>
           </button> */}
+
+          <NotificationBell />
 
           <button
             type="button"
