@@ -1,12 +1,12 @@
 "use client";
 
 import { Award, PawPrint } from "lucide-react";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
+import { usePointsSummaryQuery } from "@/src/services/query/user/points";
 import { useUserProfileQuery } from "@/src/services/query/user/profile";
 import { formatShortDate } from "@/src/utils/common/date";
 
 const MembershipBannerSection = () => {
-  const user = useMemberMembershipStore((state) => state.user);
+  const { data: points } = usePointsSummaryQuery();
   const { data: profile } = useUserProfileQuery();
 
   return (
@@ -82,7 +82,7 @@ const MembershipBannerSection = () => {
                 </span>
                 <div className="flex items-baseline gap-1.5 mt-0.5">
                   <span className="text-3xl font-black text-amber-400 tracking-tight">
-                    {user.points}
+                    {(points?.points ?? 0).toLocaleString("id-ID")}
                   </span>
                   <span className="text-xs font-bold text-amber-200">Pts</span>
                 </div>
@@ -98,22 +98,28 @@ const MembershipBannerSection = () => {
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span className="text-stone-300">
                   Level Saat Ini:{" "}
-                  <strong className="text-amber-400">{user.tier}</strong>
+                  <strong className="text-amber-400">
+                    {points?.tier?.name ?? "-"}
+                  </strong>
                 </span>
                 <span className="text-amber-300">
-                  {user.nextTierPoints - user.points} Pts ke {user.nextTierName}
+                  {points?.next_tier
+                    ? `${points.next_tier.points_needed.toLocaleString("id-ID")} Pts ke ${points.next_tier.name}`
+                    : "Level tertinggi"}
                 </span>
               </div>
 
-              <div className="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-stone-700/60">
+              <div
+                role="progressbar"
+                aria-label="Progres menuju level berikutnya"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={points?.progress_percent ?? 0}
+                className="w-full bg-slate-800 h-3 rounded-full overflow-hidden p-0.5 border border-stone-700/60"
+              >
                 <div
-                  className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 h-full rounded-full transition-all duration-700 shadow-xs"
-                  style={{
-                    width: `${Math.min(
-                      (user.points / user.nextTierPoints) * 100,
-                      100
-                    )}%`,
-                  }}
+                  className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 h-full rounded-full motion-safe:transition-all motion-safe:duration-700 shadow-xs"
+                  style={{ width: `${points?.progress_percent ?? 0}%` }}
                 />
               </div>
             </div>
@@ -126,8 +132,10 @@ const MembershipBannerSection = () => {
                 </strong>
               </span>
               <span>
-                Total Transaksi:{" "}
-                <strong className="text-amber-400">{user.totalVisits} Kali</strong>
+                Poin Terpakai:{" "}
+                <strong className="text-amber-400">
+                  {(points?.summary.redeemed ?? 0).toLocaleString("id-ID")} Pts
+                </strong>
               </span>
             </div>
           </div>

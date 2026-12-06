@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, History, PawPrint, Ticket, User } from "lucide-react";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
+import { useUserPetsQuery } from "@/src/services/query/user/pets";
 import { useUnreadNotificationCountQuery } from "@/src/services/query/user/notification";
 
 const TABS = [
@@ -16,7 +16,7 @@ const TABS = [
 
 const MembershipTabs = () => {
   const pathname = usePathname();
-  const pets = useMemberMembershipStore((state) => state.pets);
+  const { data: pets } = useUserPetsQuery();
   const { data: unreadCount = 0 } = useUnreadNotificationCountQuery();
 
   return (
@@ -39,7 +39,7 @@ const MembershipTabs = () => {
             <Icon className="w-4 h-4 text-amber-400" />
             <span>
               {tab.label}
-              {tab.showPetCount ? ` (${pets.length})` : ""}
+              {tab.showPetCount && pets ? ` (${pets.length})` : ""}
             </span>
             {tab.showUnread && unreadCount > 0 && (
               <span
