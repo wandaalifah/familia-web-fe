@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { History, PawPrint, Ticket, User } from "lucide-react";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
+import { useUserPetsQuery } from "@/src/services/query/user/pets";
 
 const TABS = [
   { href: "/profile", label: "Profil & Ringkasan", icon: User },
@@ -14,7 +14,7 @@ const TABS = [
 
 const MembershipTabs = () => {
   const pathname = usePathname();
-  const pets = useMemberMembershipStore((state) => state.pets);
+  const { data: pets } = useUserPetsQuery();
 
   return (
     <nav className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-stone-200 scrollbar-none">
@@ -36,7 +36,7 @@ const MembershipTabs = () => {
             <Icon className="w-4 h-4 text-amber-400" />
             <span>
               {tab.label}
-              {tab.showPetCount ? ` (${pets.length})` : ""}
+              {tab.showPetCount && pets ? ` (${pets.length})` : ""}
             </span>
           </Link>
         );

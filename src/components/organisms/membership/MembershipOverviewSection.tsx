@@ -13,23 +13,28 @@ import {
   Sparkles,
   Ticket,
 } from "lucide-react";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
 import { useUserProfileQuery } from "@/src/services/query/user/profile";
+import { usePointsSummaryQuery } from "@/src/services/query/user/points";
+import { useUserPetsQuery } from "@/src/services/query/user/pets";
+import { useUserCouponsQuery } from "@/src/services/query/user/coupons";
+import { toBenefitList } from "@/src/utils/member/format";
 import { formatShortDate } from "@/src/utils/common/date";
 import { useUpdateUserProfileMutation } from "@/src/services/mutation/user/profile";
 import EditProfileModal from "@/src/components/molecules/membership/EditProfileModal";
 
-const MEMBER_PERKS = [
-  "Cashback Poin 1.5x Lipat Setiap Kunjungan",
-  "Prioritas Antrean Konsultasi Dokter",
-  "Bonus +200 Poin Spesial Ulang Tahun",
-  "Diskon 10% Kunjungan Dokter ke Rumah",
-];
-
 const MembershipOverviewSection = () => {
-  const { user, pets, myVouchers, updateUserProfile } = useMemberMembershipStore();
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const { data: profile } = useUserProfileQuery();
+  const { data: points } = usePointsSummaryQuery();
+  const { data: pets } = useUserPetsQuery();
+  // Only the count is needed here, so ask for a single coupon
+  const { data: redeemable } = useUserCouponsQuery({
+    page: 1,
+    limit: 1,
+    redeemable_only: true,
+  });
+  const benefits = toBenefitList(points?.tier?.benefits);
+  const tierName = points?.tier?.name ?? "-";
   const { mutate: updateProfile } = useUpdateUserProfileMutation();
 
   return (
@@ -45,7 +50,7 @@ const MembershipOverviewSection = () => {
               Total Anabul
             </span>
             <span className="text-lg font-extrabold text-slate-900">
-              {pets.length} Ekor
+              {pets?.length ?? 0} Ekor
             </span>
           </div>
         </div>
@@ -56,10 +61,10 @@ const MembershipOverviewSection = () => {
           </div>
           <div>
             <span className="text-[11px] text-slate-500 font-semibold block">
-              Total Transaksi
+              Total Poin Diperoleh
             </span>
             <span className="text-lg font-extrabold text-slate-900">
-              {user.totalVisits} Kali
+              {(points?.summary.earned ?? 0).toLocaleString("id-ID")} Pts
             </span>
           </div>
         </div>
@@ -70,10 +75,10 @@ const MembershipOverviewSection = () => {
           </div>
           <div>
             <span className="text-[11px] text-slate-500 font-semibold block">
-              Kupon Aktif
+              Kupon Bisa Ditukar
             </span>
             <span className="text-lg font-extrabold text-[#B88E39]">
-              {myVouchers.length} Kupon
+              {redeemable?.pagination?.total_data ?? 0} Kupon
             </span>
           </div>
         </div>
@@ -87,7 +92,7 @@ const MembershipOverviewSection = () => {
               Status Membership
             </span>
             <span className="text-sm font-extrabold text-slate-900">
-              {user.tier}
+              {tierName}
             </span>
           </div>
         </div>
@@ -153,20 +158,20 @@ const MembershipOverviewSection = () => {
 
         {/* Right: VIP Gold Perks + Active Coupons Widget */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Keuntungan Gold Tier */}
+          {/* Keuntungan tier */}
           <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#B88E39]" />
-                <span>Keuntungan Member Gold</span>
+                <span>Keuntungan Member {tierName}</span>
               </h3>
               <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                {user.tier}
+                {tierName}
               </span>
             </div>
 
             <div className="space-y-2.5">
-              {MEMBER_PERKS.map((perk) => (
+              {benefits.map((perk) => (
                 <div
                   key={perk}
                   className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70 flex items-center gap-3 text-xs"
@@ -175,43 +180,37 @@ const MembershipOverviewSection = () => {
                   <span className="font-semibold text-slate-800">{perk}</span>
                 </div>
               ))}
+              {benefits.length === 0 && (
+                <p className="text-xs text-slate-500">
+                  Daftar keuntungan untuk level ini belum tersedia.
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Active Vouchers Side Widget */}
+          {/* Saldo poin & ajakan menukar kupon */}
           <div className="bg-white rounded-3xl p-6 border border-stone-200 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Ticket className="w-4 h-4 text-[#B88E39]" />
-                <span>Kupon Saya Terklaim</span>
+                <span>Tukarkan Poin Anda</span>
               </h3>
               <span className="text-xs font-bold text-[#B88E39] bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
-                {myVouchers.length} Kupon
+                {(points?.points ?? 0).toLocaleString("id-ID")} Pts
               </span>
             </div>
 
-            {myVouchers.map((v) => (
-              <div
-                key={v.id}
-                className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-amber-200/80 hover:border-amber-400 transition-all space-y-1"
-              >
-                <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">
-                  {v.category}
-                </span>
-                <h4 className="text-xs font-extrabold text-slate-900">
-                  {v.title}
-                </h4>
-                <p className="text-[11px] font-mono text-slate-500">
-                  Kode: {v.code}
-                </p>
-              </div>
-            ))}
+            <p className="text-xs text-slate-600">
+              {redeemable?.pagination?.total_data
+                ? `${redeemable.pagination.total_data} kupon bisa ditukar dengan saldo poin Anda saat ini.`
+                : "Kumpulkan poin dari setiap kunjungan untuk menukar kupon."}
+            </p>
 
             <Link
               href="/coupons"
               className="w-full py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center"
             >
-              Tukarkan Kupon Lainnya
+              Lihat Kupon Rewards
             </Link>
           </div>
         </div>
@@ -232,10 +231,7 @@ const MembershipOverviewSection = () => {
               phone: values.phone,
             },
             {
-              onSuccess: () => {
-                updateUserProfile(values);
-                setShowEditProfileModal(false);
-              },
+              onSuccess: () => setShowEditProfileModal(false),
             },
           );
         }}

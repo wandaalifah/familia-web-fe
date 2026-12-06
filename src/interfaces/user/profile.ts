@@ -1,7 +1,10 @@
 export interface IUserMembership {
   id: string;
+  /** Spendable balance. */
   points: number;
-  lifetime_points: number;
+  /** Basis of the tier; unaffected by redeeming coupons. */
+  seasonal_points: number;
+  last_season_reset: number | null;
   created_at: Date;
   updated_at: Date;
   userId: string;

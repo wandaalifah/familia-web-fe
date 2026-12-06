@@ -7,14 +7,16 @@ import Image from "next/image";
 import { LogOut } from "lucide-react";
 import { useLogoutUserMutation } from "@/src/services/mutation/login/user";
 import { clearSession } from "@/src/services/session/session";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
+import { useUserProfileQuery } from "@/src/services/query/user/profile";
 import NotificationBell from "@/src/components/molecules/membership/NotificationBell";
 import QrMemberCardModal from "@/src/components/molecules/membership/QrMemberCardModal";
 
 const MemberHeader = () => {
   const router = useRouter();
   const [showQrModal, setShowQrModal] = useState(false);
-  const memberId = useMemberMembershipStore((state) => state.user.memberId);
+  // The membership id is the member identifier until the clinic issues its own code
+  const { data: profile } = useUserProfileQuery();
+  const memberId = profile?.membership?.id ?? "";
 
   const { mutate: logoutUser } = useLogoutUserMutation();
 
