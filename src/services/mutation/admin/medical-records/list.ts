@@ -14,10 +14,10 @@ import {
   UPCOMING_DUES_KEY,
 } from "../../../query/admin/medical-records/list";
 import { isApiError } from "@/src/utils/common/server-action";
+import { readServerMessage } from "@/src/utils/common/api-error";
 import {
   MedicalRecordBatchError,
   parseBatchRecordErrors,
-  readServerMessage,
 } from "@/src/utils/medical/batch-errors";
 
 const BATCH_RECORD_ERROR_MESSAGE =

@@ -116,6 +116,7 @@ const CouponCatalogTab = () => {
         { header: "Title", accessor: (row) => row.title },
         { header: "Description", accessor: (row) => row.description },
         { header: "Points Cost", accessor: (row) => row.points_cost },
+        { header: "Active", accessor: (row) => (row.is_active ? "Yes" : "No") },
         { header: "Total Redeemed", accessor: (row) => row._count.redemptions },
       ],
       `vet-clinic-coupons-${dateStamp()}`,
@@ -193,6 +194,7 @@ const CouponCatalogTab = () => {
             title: selected.title,
             description: selected.description,
             points_cost: selected.points_cost,
+            is_active: selected.is_active,
           }
         }
         onSubmit={handleUpdate}

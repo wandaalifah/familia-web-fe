@@ -51,6 +51,7 @@ export const getColumnsCouponCatalog = ({
   {
     id: "points_cost",
     accessorKey: "points_cost",
+    size: 110,
     header: "Points Cost",
     cell({ row }) {
       return (
@@ -61,8 +62,27 @@ export const getColumnsCouponCatalog = ({
     },
   },
   {
+    id: "is_active",
+    accessorKey: "is_active",
+    size: 100,
+    header: "Status",
+    cell({ row }) {
+      const active = row.original.is_active;
+      return (
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            active ? "bg-emerald-50 text-emerald-700" : "bg-[#F3F4F6] text-[#4B5563]"
+          }`}
+        >
+          {active ? "Active" : "Inactive"}
+        </span>
+      );
+    },
+  },
+  {
     id: "total_redeemed",
     accessorKey: "_count.redemptions",
+    size: 110,
     header: "Total Redeemed",
     cell({ row }) {
       return (

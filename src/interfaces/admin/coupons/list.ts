@@ -5,11 +5,15 @@ export interface IGetListCouponQuery {
   sort_order?: "asc" | "desc";
   search_by?: "title" | "description";
   search?: string;
+  /** Only coupons that are (not) offered to customers. */
+  is_active?: boolean;
 }
 
-// Note: the real GET /admin/reward/redemptions endpoint has no date-range
-// query param — only page, limit, sort_by, sort_order, userId, couponId.
-// Date-range filtering in the UI is applied client-side over loaded rows.
+// The endpoint also accepts search and startDate/endDate; the tab still filters those
+// client-side over the loaded page.
+/** ACTIVE = redeemed, not yet shown at the cashier. USED = marked as used by an admin. */
+export type RedemptionStatus = "ACTIVE" | "USED";
+
 export interface IGetListRedemptionQuery {
   page: number;
   limit: number;
@@ -17,6 +21,7 @@ export interface IGetListRedemptionQuery {
   sort_order?: "asc" | "desc";
   userId?: string;
   couponId?: string;
+  status?: RedemptionStatus;
 }
 
 export interface ICoupon {
@@ -24,6 +29,8 @@ export interface ICoupon {
   title: string;
   description: string;
   points_cost: number;
+  /** Only active coupons are shown to and redeemable by customers. */
+  is_active: boolean;
   created_at: string;
   updated_at: string;
   _count: {
@@ -47,6 +54,12 @@ interface RedemptionCouponRef {
 
 export interface IRedemption {
   id: string;
+  /** Shown by the customer at the cashier; null on redemptions from before vouchers existed. */
+  code: string | null;
+  status: RedemptionStatus;
+  used_at: string | null;
+  /** Id of the admin who marked it as used. */
+  used_by: string | null;
   points_spent: number;
   created_at: string;
   userId: string;
@@ -69,6 +82,8 @@ export interface ICouponDetail extends ICoupon {
 export interface IRedeemCouponResponse {
   redemption: {
     id: string;
+    code: string;
+    status: RedemptionStatus;
     points_spent: number;
     created_at: string;
     userId: string;

@@ -70,6 +70,9 @@ const RedeemCouponModal = ({
                   {(currentPoints - coupon.points_cost).toLocaleString("id-ID")} Pts
                 </span>
               </div>
+              <p className="text-[11px] text-slate-500 pt-1">
+                Setelah ditukar, kode kupon muncul di tab Kupon Saya. Tunjukkan kode itu ke kasir untuk memakainya.
+              </p>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-2">
