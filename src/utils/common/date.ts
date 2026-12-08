@@ -41,3 +41,29 @@ export const formatShortDate = (value?: Date | string | null): string => {
     timeZone: "Asia/Jakarta",
   });
 };
+
+const RELATIVE_UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
+  { unit: "year", seconds: 31_536_000 },
+  { unit: "month", seconds: 2_592_000 },
+  { unit: "week", seconds: 604_800 },
+  { unit: "day", seconds: 86_400 },
+  { unit: "hour", seconds: 3_600 },
+  { unit: "minute", seconds: 60 },
+];
+
+/** Relative time in Indonesian ("5 menit yang lalu"); "baru saja" under a minute; "-" when invalid. */
+export const formatRelativeTime = (value?: Date | string | null): string => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const absSeconds = Math.abs(diffSeconds);
+  const match = RELATIVE_UNITS.find((item) => absSeconds >= item.seconds);
+  if (!match) return "baru saja";
+
+  return new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" }).format(
+    Math.trunc(diffSeconds / match.seconds),
+    match.unit,
+  );
+};

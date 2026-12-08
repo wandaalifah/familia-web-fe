@@ -10,11 +10,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BaseButton } from "@/src/components/atoms/button";
-import { ICoupon } from "@/src/interfaces/member/membership";
+import { IUserCoupon } from "@/src/interfaces/user/coupons";
 
 interface RedeemCouponModalProps {
-  coupon: ICoupon | null;
+  coupon: IUserCoupon | null;
   currentPoints: number;
+  /** True while the redemption request is running. */
+  isPending: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
 }
@@ -22,11 +24,13 @@ interface RedeemCouponModalProps {
 const RedeemCouponModal = ({
   coupon,
   currentPoints,
+  isPending,
   onConfirm,
   onOpenChange,
 }: RedeemCouponModalProps) => {
   return (
-    <Dialog open={!!coupon} onOpenChange={onOpenChange}>
+    // A running redemption must not be dismissed: the result would not be seen
+    <Dialog open={!!coupon} onOpenChange={(open) => !isPending && onOpenChange(open)}>
       <DialogContent className="sm:max-w-md">
         {coupon && (
           <>
@@ -55,7 +59,7 @@ const RedeemCouponModal = ({
                   Biaya Penukaran:
                 </span>
                 <span className="font-bold text-[#B88E39]">
-                  {coupon.pointsCost} Pts
+                  {coupon.points_cost.toLocaleString("id-ID")} Pts
                 </span>
               </div>
               <div className="flex justify-between border-t border-stone-200 pt-2">
@@ -63,12 +67,9 @@ const RedeemCouponModal = ({
                   Sisa Poin Setelah Klaim:
                 </span>
                 <span className="font-bold text-slate-900">
-                  {currentPoints - coupon.pointsCost} Pts
+                  {(currentPoints - coupon.points_cost).toLocaleString("id-ID")} Pts
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 pt-1">
-                Masa berlaku: {coupon.expiryDays}
-              </p>
             </div>
 
             <DialogFooter className="gap-2 sm:gap-2">
@@ -76,6 +77,7 @@ const RedeemCouponModal = ({
                 type="button"
                 variant="outline"
                 className="rounded-full"
+                disabled={isPending}
                 onClick={() => onOpenChange(false)}
               >
                 Batal
@@ -83,9 +85,10 @@ const RedeemCouponModal = ({
               <BaseButton
                 type="button"
                 className="rounded-full"
+                disabled={isPending}
                 onClick={onConfirm}
               >
-                Ya, Tukarkan Sekarang
+                {isPending ? "Memproses…" : "Ya, Tukarkan Sekarang"}
               </BaseButton>
             </DialogFooter>
           </>

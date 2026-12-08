@@ -2,22 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, History, PawPrint, Ticket, User } from "lucide-react";
-import { useMemberMembershipStore } from "@/src/store/member/membership";
-import { useUnreadNotificationCountQuery } from "@/src/services/query/user/notification";
+import { History, PawPrint, Ticket, User } from "lucide-react";
+import { useUserPetsQuery } from "@/src/services/query/user/pets";
 
 const TABS = [
   { href: "/profile", label: "Profil & Ringkasan", icon: User },
   { href: "/pets", label: "Anabul Saya", icon: PawPrint, showPetCount: true },
   { href: "/coupons", label: "Kupon Rewards", icon: Ticket },
   { href: "/history", label: "Riwayat Poin", icon: History },
-  { href: "/notifications", label: "Notifikasi", icon: Bell, showUnread: true },
 ];
 
 const MembershipTabs = () => {
   const pathname = usePathname();
-  const pets = useMemberMembershipStore((state) => state.pets);
-  const { data: unreadCount = 0 } = useUnreadNotificationCountQuery();
+  const { data: pets } = useUserPetsQuery();
 
   return (
     <nav className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-stone-200 scrollbar-none">
@@ -39,16 +36,8 @@ const MembershipTabs = () => {
             <Icon className="w-4 h-4 text-amber-400" />
             <span>
               {tab.label}
-              {tab.showPetCount ? ` (${pets.length})` : ""}
+              {tab.showPetCount && pets ? ` (${pets.length})` : ""}
             </span>
-            {tab.showUnread && unreadCount > 0 && (
-              <span
-                aria-label={`${unreadCount} notifikasi belum dibaca`}
-                className="min-w-5 h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center"
-              >
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </span>
-            )}
           </Link>
         );
       })}

@@ -14,8 +14,12 @@ export const UNREAD_NOTIFICATIONS_KEY = "user-notifications-unread";
 const UNREAD_POLL_INTERVAL_MS = 60_000;
 
 // Paginated notification list of the logged-in customer
-export const useUserNotificationsQuery = (query: IGetUserNotificationQuery) => {
+export const useUserNotificationsQuery = (
+  query: IGetUserNotificationQuery,
+  enabled = true,
+) => {
   return useQuery({
+    enabled,
     queryKey: [USER_NOTIFICATIONS_KEY, query],
     placeholderData: keepPreviousData,
     queryFn: async () => {
