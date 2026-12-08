@@ -439,7 +439,7 @@ const RecordFormSection = ({
           ) : hasAutoNextDueDate(selectedType) ? (
             <div className="grid gap-1.5">
               <span className="text-sm font-medium text-[#374151]">
-                Next Due Date (calculated by the server)
+                Next Due Date (calculated automatically)
               </span>
               <p className="flex h-11 items-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151]">
                 {autoNextDueDate ??

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   LayoutDashboard,
@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useLogoutUserMutation } from "@/src/services/mutation/login/user";
+import { clearSession } from "@/src/services/session/session";
 
 const navItems = [
   { label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -48,6 +50,19 @@ function Brand() {
 export default function AdminSidebar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const router = useRouter();
+  const { mutate: logoutUser, isPending: isLoggingOut } =
+    useLogoutUserMutation("admin");
+
+  const handleLogout = () => {
+    logoutUser(undefined, {
+      // Clear the cookies even when the API call fails
+      onSettled: async () => {
+        await clearSession("admin");
+        router.replace("/admin/login");
+      },
+    });
+  };
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -147,16 +162,18 @@ export default function AdminSidebar() {
         </nav>
 
         <div className="border-t border-white/10 p-3">
-          <Link
-            href="/admin/login"
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
             className={cn(
-              "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/70 transition-colors hover:bg-red-500/15 hover:text-red-300",
+              "flex w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/70 transition-colors hover:bg-red-500/15 hover:text-red-300",
               focusRing,
             )}
           >
             <LogOut aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
             Logout
-          </Link>
+          </button>
         </div>
       </aside>
     </>

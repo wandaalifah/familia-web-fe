@@ -59,10 +59,7 @@ const ArchivePetModal = ({
               <strong className="font-semibold text-[#1A1A1A]">
                 {petName}
               </strong>{" "}
-              will be hidden from the active pet directory. Its profile and
-              medical history are kept on record, but this admin panel has no
-              restore action yet — reach out to engineering if this pet needs
-              to be reactivated.
+              will be hidden and can no longer be viewed.
             </DialogDescription>
           </div>
         </DialogHeader>

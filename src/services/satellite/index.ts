@@ -4,10 +4,27 @@ import { clearSession, getSession, setSession } from "../session/session";
 import { env } from "../config/env";
 import { apiRefreshToken } from "../api/login/user";
 import {
-  getLoginPathByRole,
-  getRoleFromToken,
+  getLoginPathByScope,
   redirectToLogin,
 } from "@/src/utils/common/auth-redirect";
+import type { SessionScope } from "@/src/interfaces/global/session-scope";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Which session to use for paths that do not imply one (the /auth/* endpoints). */
+    sessionScope?: SessionScope;
+  }
+}
+
+const resolveSessionScope = (config?: {
+  url?: string;
+  sessionScope?: SessionScope;
+}): SessionScope | undefined => {
+  if (config?.sessionScope) return config.sessionScope;
+  if (config?.url?.startsWith("/admin/")) return "admin";
+  if (config?.url?.startsWith("/user/")) return "member";
+  return undefined;
+};
 
 export const api = axios.create({
   baseURL: env.API.URL,
@@ -47,7 +64,8 @@ api.interceptors.response.use(
 
 api.interceptors.request.use(
   async function (config) {
-    const session = await getSession();
+    const scope = resolveSessionScope(config);
+    const session = scope ? await getSession(scope) : undefined;
     // Only attach a token when one exists — never send "Bearer undefined"
     if (session?.accessToken) {
       config.headers["Authorization"] = `Bearer ${session.accessToken}`;
@@ -82,13 +100,15 @@ api.interceptors.response.use(
       throw error;
     }
 
-    // Read the session BEFORE it gets cleared so every redirect sends the user
-    // to the login page matching the role in their last token
-    // (admin → /admin/login, customer → /member).
-    const session = await getSession();
-    const loginPath = getLoginPathByRole(
-      getRoleFromToken(session.accessToken ?? session.refreshToken),
-    );
+    // A request without a session has nothing to refresh or clear
+    const scope = resolveSessionScope(error.config);
+    if (!scope) {
+      throw error;
+    }
+
+    // Only this scope's session is touched; the other one stays signed in
+    const session = await getSession(scope);
+    const loginPath = getLoginPathByScope(scope);
 
     // Handle 403 (refresh token expired) or 401/403 on refresh endpoint
     if (status === 403 || (status === 401 && isRefreshTokenRequest)) {
@@ -96,7 +116,7 @@ api.interceptors.response.use(
         redirectToLogin(loginPath);
         return new Promise(() => {}); // Prevent further execution
       }
-      clearSession();
+      await clearSession(scope);
       throw error;
     }
 
@@ -106,14 +126,14 @@ api.interceptors.response.use(
       if (typeof globalThis.window !== "undefined") {
         redirectToLogin(loginPath);
       }
-      clearSession();
+      await clearSession(scope);
       throw error;
     }
 
     try {
-      const res = await apiRefreshToken(session.refreshToken!);
+      const res = await apiRefreshToken(session.refreshToken!, scope);
       if (res.status === true) {
-        await setSession(res.data.token);
+        await setSession(res.data.token, scope);
         // retry the request with flag to prevent infinite loop
         const retryConfig = {
           ...error.config,
@@ -125,7 +145,7 @@ api.interceptors.response.use(
         if (typeof globalThis.window !== "undefined") {
           redirectToLogin(loginPath);
         }
-        clearSession();
+        await clearSession(scope);
         throw error;
       }
     } catch (refreshError) {
@@ -133,7 +153,7 @@ api.interceptors.response.use(
       if (typeof globalThis.window !== "undefined") {
         redirectToLogin(loginPath);
       }
-      clearSession();
+      await clearSession(scope);
       // Attach the resolved login path so client-side handling (isApiError)
       // can still redirect after the session cookies have been cleared.
       const sessionExpiredError = new Error(

@@ -48,7 +48,7 @@ const MedicalRecordTable = () => {
     [medicalQuery, petIdFilter],
   );
 
-  const { data, isLoading } = useMedicalRecordListQuery(query);
+  const { data, isLoading, isPlaceholderData } = useMedicalRecordListQuery(query);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -168,7 +168,7 @@ const MedicalRecordTable = () => {
         data={rows}
         pagination={pagination}
         onPageChange={(page) => setMedicalQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         rowId="id"
       />
 

@@ -2,6 +2,7 @@
 
 import { IGlobalResponseDto } from "@/src/interfaces/global/pagination/response";
 import { api } from "../../satellite";
+import type { SessionScope } from "@/src/interfaces/global/session-scope";
 import { handleAxiosError } from "@/src/utils/common/axios";
 import { ILoginUserRequest, ILoginUserResponse, ITokenResponse, IUpdatePasswordRequest, IUpdatePasswordResponse } from "@/src/interfaces/user/login";
 
@@ -16,6 +17,7 @@ export const apiUpdatePassword = async (
       headers: {
         " app-token": `${userId}:1:1`,
       },
+      sessionScope: "member",
     });
 
     return response.data;
@@ -40,13 +42,13 @@ export const apiLoginUser = async (body: ILoginUserRequest) => {
 };
 
 // logout
-export const apiLogoutUser = async () => {
+export const apiLogoutUser = async (scope: SessionScope) => {
   try {
     const response = await api.post<
       IGlobalResponseDto<{
         message: string;
       }>
-    >("/auth/logout");
+    >("/auth/logout", undefined, { sessionScope: scope });
 
     return response.data;
   } catch (error) {
@@ -56,13 +58,18 @@ export const apiLogoutUser = async () => {
 };
 
 // refresh-token
-export const apiRefreshToken = async (refreshToken: string) => {
+export const apiRefreshToken = async (
+  refreshToken: string,
+  scope: SessionScope,
+) => {
   try {
     const response = await api.post<
       IGlobalResponseDto<{ token: ITokenResponse }>
-    >("/auth/refresh-token", {
-      token: refreshToken,
-    });
+    >(
+      "/auth/refresh-token",
+      { token: refreshToken },
+      { sessionScope: scope },
+    );
 
     return response.data;
   } catch (error) {

@@ -8,7 +8,7 @@ import SearchWithFilter from "../../SearchWithFilter";
 type SearchByField = NonNullable<IGetListMedicalRecordQuery["search_by"]>;
 
 const isSearchByField = (value: string): value is SearchByField =>
-  ["title", "diagnosis", "vaccine_name", "doctor_name"].includes(value);
+  ["title", "diagnosis", "vaccine_name", "doctor_name", "pet"].includes(value);
 
 const MedicalRecordTableHeaderSearch = () => {
   const { medicalQuery, setMedicalQuery } = useManageMedicalRecordQueryStore();
@@ -19,6 +19,7 @@ const MedicalRecordTableHeaderSearch = () => {
 
   const searchByOption = [
     { value: "title", label: "Title" },
+    { value: "pet", label: "Pet Name" },
     { value: "diagnosis", label: "Diagnosis" },
     { value: "vaccine_name", label: "Vaccine Name" },
     { value: "doctor_name", label: "Doctor Name" },

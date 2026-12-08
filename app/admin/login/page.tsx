@@ -32,7 +32,11 @@ const inputClass =
 export default function AdminLoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || "/admin/dashboard";
+  // Only admin paths are followed, so a crafted link cannot send the admin off-site
+  const requestedPath = searchParams.get("redirectTo");
+  const redirectTo = requestedPath?.startsWith("/admin/")
+    ? requestedPath
+    : "/admin/dashboard";
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,7 +49,7 @@ export default function AdminLoginPage() {
     mode: "onTouched",
   });
 
-  const { mutate: loginUser, isPending: isLoading } = useLoginUserMutation();
+  const { mutate: loginUser, isPending: isLoading } = useLoginUserMutation("admin");
 
   const onSubmit = (values: LoginFormValues) => {
     setError("");

@@ -18,7 +18,7 @@ const NotificationsTable = () => {
   const { notificationQuery, setNotificationQuery } =
     useManageNotificationQueryStore();
 
-  const { data, isLoading } = useAdminNotificationsQuery(notificationQuery);
+  const { data, isLoading, isPlaceholderData } = useAdminNotificationsQuery(notificationQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -98,7 +98,7 @@ const NotificationsTable = () => {
         rowId="id"
         pagination={pagination}
         onPageChange={(page) => setNotificationQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
       />
     </div>
   );

@@ -21,7 +21,7 @@ const RedemptionHistoryTab = () => {
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<Record<string, string>>({});
 
-  const { data, isLoading } = useRedemptionListQuery(redemptionQuery);
+  const { data, isLoading, isPlaceholderData } = useRedemptionListQuery(redemptionQuery);
   const rows = useMemo(() => data?.items ?? [], [data]);
 
   const debouncedSearch = useMemo(() => debounce(setSearch, 500), []);
@@ -111,7 +111,7 @@ const RedemptionHistoryTab = () => {
         columns={columns}
         data={filteredRows}
         rowId="id"
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         pagination={data?.pagination ?? undefined}
         onPageChange={(page) => setRedemptionQuery({ page })}
       />

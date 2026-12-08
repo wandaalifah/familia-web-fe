@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { openDatePickerOnClick } from "@/src/utils/common/date-picker";
 import {
   BaseSelect,
   BaseSelectContent,
@@ -139,6 +140,7 @@ const TableFilter = ({ configs, values, onApply, onReset }: Props) => {
                       <input
                         id={`filter-${config.key}`}
                         type="date"
+                        onClick={openDatePickerOnClick}
                         aria-label={`${config.label} start`}
                         value={draft.startDate ?? ""}
                         onChange={(e) =>
@@ -148,6 +150,7 @@ const TableFilter = ({ configs, values, onApply, onReset }: Props) => {
                       />
                       <input
                         type="date"
+                        onClick={openDatePickerOnClick}
                         aria-label={`${config.label} end`}
                         value={draft.endDate ?? ""}
                         onChange={(e) =>

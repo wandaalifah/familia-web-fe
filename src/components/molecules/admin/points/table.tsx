@@ -29,7 +29,7 @@ const PointsTable = () => {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
 
-  const { data, isLoading } = usePointHistoryQuery(pointQuery);
+  const { data, isLoading, isPlaceholderData } = usePointHistoryQuery(pointQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -97,7 +97,6 @@ const PointsTable = () => {
         type: values.type,
         description: values.description,
       });
-      setMemberSearch("");
     } catch (error) {
       // Toasted globally; rethrow so the form keeps its values
       throw error;
@@ -155,13 +154,12 @@ const PointsTable = () => {
         rowId="id"
         pagination={pagination}
         onPageChange={(page) => setPointQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
       />
 
       <AdjustPointsModal
         open={adjustOpen}
         membershipOptions={membershipOptions}
-        memberSearch={memberSearch}
         onMemberSearchChange={setMemberSearch}
         isSearchingMembers={isSearchingMembers}
         onSubmit={handleAdjust}

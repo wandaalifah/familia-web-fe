@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
@@ -23,6 +23,7 @@ import {
   BaseSelectValue,
 } from "@/src/components/atoms/select";
 import { cn } from "@/lib/utils";
+import SearchableSelect from "../../global/searchable-select";
 
 export interface MembershipOption {
   value: string;
@@ -70,7 +71,6 @@ const EMPTY_VALUES: AdjustPointsValues = {
 interface AdjustPointsModalProps {
   open: boolean;
   membershipOptions: MembershipOption[];
-  memberSearch: string;
   onMemberSearchChange: (value: string) => void;
   isSearchingMembers?: boolean;
   onSubmit: (values: AdjustPointsValues) => void | Promise<void>;
@@ -119,7 +119,6 @@ const triggerClass = (hasError: boolean) =>
 const AdjustPointsModal = ({
   open,
   membershipOptions,
-  memberSearch,
   onMemberSearchChange,
   isSearchingMembers,
   onSubmit,
@@ -143,9 +142,11 @@ const AdjustPointsModal = ({
   }, [open, reset]);
 
   const selectedMembershipId = watch("membershipId");
-  const selectedMember = membershipOptions.find(
-    (opt) => opt.value === selectedMembershipId,
-  );
+  // Keep the picked member: the option list resets when the dropdown closes.
+  const [pickedMember, setPickedMember] = useState<MembershipOption | null>(null);
+  const selectedMember =
+    membershipOptions.find((opt) => opt.value === selectedMembershipId) ??
+    (pickedMember?.value === selectedMembershipId ? pickedMember : undefined);
 
   const submit = async (values: AdjustPointsValues) => {
     await onSubmit(values);
@@ -177,53 +178,29 @@ const AdjustPointsModal = ({
               label="Member"
               error={errors.membershipId?.message}
             >
-              <div className="grid gap-2">
-                <BaseInput
-                  placeholder="Type at least 2 characters to search by name…"
-                  value={memberSearch}
-                  onChange={(e) => onMemberSearchChange(e.target.value)}
-                  className={inputClass(false)}
-                />
-                <Controller
-                  name="membershipId"
-                  control={control}
-                  render={({ field }) => (
-                    <BaseSelect value={field.value} onValueChange={field.onChange}>
-                      <BaseSelectTrigger
-                        id="membershipId"
-                        aria-invalid={!!errors.membershipId}
-                        className={triggerClass(!!errors.membershipId)}
-                      >
-                        <BaseSelectValue placeholder="Select member">
-                          {(value) =>
-                            membershipOptions.find((opt) => opt.value === value)
-                              ?.label ?? "Select member"
-                          }
-                        </BaseSelectValue>
-                      </BaseSelectTrigger>
-                      <BaseSelectContent>
-                        {isSearchingMembers && (
-                          <div className="px-2 py-1.5 text-xs text-[#6B7280]">
-                            Searching…
-                          </div>
-                        )}
-                        {!isSearchingMembers && membershipOptions.length === 0 && (
-                          <div className="px-2 py-1.5 text-xs text-[#6B7280]">
-                            {memberSearch.trim().length < 2
-                              ? "Type a member name to search"
-                              : "No members found"}
-                          </div>
-                        )}
-                        {membershipOptions.map((opt) => (
-                          <BaseSelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </BaseSelectItem>
-                        ))}
-                      </BaseSelectContent>
-                    </BaseSelect>
-                  )}
-                />
-              </div>
+              <Controller
+                name="membershipId"
+                control={control}
+                render={({ field }) => (
+                  <SearchableSelect
+                    id="membershipId"
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      setPickedMember(
+                        membershipOptions.find((opt) => opt.value === value) ?? null,
+                      );
+                    }}
+                    options={membershipOptions}
+                    onSearchChange={onMemberSearchChange}
+                    isLoading={isSearchingMembers}
+                    placeholder="Select member"
+                    searchPlaceholder="Search member by name…"
+                    emptyText="No members found"
+                    hasError={!!errors.membershipId}
+                  />
+                )}
+              />
               {selectedMember && (
                 <p className="text-xs text-[#6B7280]">
                   Current balance:{" "}

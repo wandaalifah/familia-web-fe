@@ -7,7 +7,7 @@ import { IGetListPointQuery } from "@/src/interfaces/admin/points/list";
 import { isApiError } from "@/src/utils/common/server-action";
 
 export const POINT_HISTORY_KEY = "admin-point-history";
-export const MEMBERSHIP_OPTIONS_KEY = "admin-membership-options";
+export const MEMBERSHIP_OPTIONS_KEY = "admin-points-membership-options";
 
 export const usePointHistoryQuery = (query: IGetListPointQuery) => {
   return useQuery({
@@ -29,12 +29,11 @@ export const usePointHistoryQuery = (query: IGetListPointQuery) => {
   });
 };
 
-// Member search for the Adjust Points picker — disabled until the admin types
-// at least 2 characters to avoid pulling the whole membership list.
+// Member search for the Adjust Points picker — an empty search lists the first
+// page of members; typing narrows the list through the API.
 export const useMembershipOptionsQuery = (search: string) => {
   return useQuery({
     queryKey: [MEMBERSHIP_OPTIONS_KEY, search],
-    enabled: search.trim().length >= 2,
     queryFn: async () => {
       const response = await apiSearchMembershipOptions(search);
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Eye, EyeOff } from "lucide-react";
+import { openDatePickerOnClick } from "@/src/utils/common/date-picker";
 
 type BaseInputProps = React.ComponentPropsWithoutRef<typeof Input> & {
   leftIcon?: React.ReactNode;
@@ -26,7 +27,7 @@ function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
 
 const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
   (
-    { className, leftIcon, rightIcon, type, passwordToggle = true, ...props },
+    { className, leftIcon, rightIcon, type, passwordToggle = true, onClick, ...props },
     ref
   ) => {
     const isPassword = (type ?? "text") === "password";
@@ -81,6 +82,10 @@ const BaseInput = React.forwardRef<HTMLInputElement, BaseInputProps>(
         <Input
           ref={combinedRef}
           type={finalType}
+          onClick={(event) => {
+            openDatePickerOnClick(event);
+            onClick?.(event);
+          }}
           className={cn(
             "bg-white placeholder:text-[#B1B1B1] placeholder:font-normal disabled:bg-base-gray-20 disabled:border-[#DEDEDE]",
             className,

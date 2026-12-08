@@ -35,7 +35,7 @@ const PetTable = () => {
   // Empty search lists the first 10 owners; typing narrows via the API.
   const [ownerSearch, setOwnerSearch] = useState("");
 
-  const { data, isLoading } = usePetListQuery(petQuery);
+  const { data, isLoading, isPlaceholderData } = usePetListQuery(petQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -135,7 +135,7 @@ const PetTable = () => {
         columns={columns}
         data={rows}
         rowId="id"
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         pagination={pagination ?? undefined}
         onPageChange={(page) => setPetQuery({ page })}
       />

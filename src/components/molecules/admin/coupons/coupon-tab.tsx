@@ -43,7 +43,7 @@ const CouponCatalogTab = () => {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [modal, setModal] = useState<ModalState>(CLOSED);
 
-  const { data, isLoading } = useCouponListQuery(couponQuery);
+  const { data, isLoading, isPlaceholderData } = useCouponListQuery(couponQuery);
   const rows = useMemo(() => data?.items ?? [], [data]);
 
   const createCoupon = useCreateCouponMutation();
@@ -175,7 +175,7 @@ const CouponCatalogTab = () => {
         columns={columns}
         data={filteredRows}
         rowId="id"
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         pagination={data?.pagination ?? undefined}
         onPageChange={(page) => setCouponQuery({ page })}
       />

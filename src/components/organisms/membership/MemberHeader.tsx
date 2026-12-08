@@ -18,12 +18,12 @@ const MemberHeader = () => {
   const { data: profile } = useUserProfileQuery();
   const memberId = profile?.membership?.id ?? "";
 
-  const { mutate: logoutUser } = useLogoutUserMutation();
+  const { mutate: logoutUser } = useLogoutUserMutation("member");
 
   const handleLogout = () => {
     logoutUser(undefined, {
       onSettled: async () => {
-        await clearSession();
+        await clearSession("member");
         router.push("/member");
       },
     });
