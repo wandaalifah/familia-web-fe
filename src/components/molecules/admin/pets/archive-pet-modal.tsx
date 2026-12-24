@@ -56,6 +56,7 @@ const ArchivePetModal = ({
               Archive this pet?
             </DialogTitle>
             <DialogDescription className="leading-relaxed">
+              Data for{" "}
               <strong className="font-semibold text-[#1A1A1A]">
                 {petName}
               </strong>{" "}
