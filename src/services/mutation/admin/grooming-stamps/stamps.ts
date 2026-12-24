@@ -14,7 +14,7 @@ import {
   IVoidStampRequest,
 } from "@/src/interfaces/admin/grooming-stamps/stamps";
 import { isApiError } from "@/src/utils/common/server-action";
-import { readServerMessage } from "@/src/utils/medical/batch-errors";
+import { readServerMessage } from "@/src/utils/common/api-error";
 
 // The generic `error` field is only "Bad Request"; the real reason is in `message`
 const failureMessage = (response: {

@@ -26,14 +26,14 @@ const MembershipCouponsSection = () => {
   const [page, setPage] = useState(1);
   const [selectedCoupon, setSelectedCoupon] = useState<IUserCoupon | null>(null);
 
+  // A failure here must not hide the coupons, so it only shows its own message
+  const stamps = useMyStampsQuery();
   const { data: points } = usePointsSummaryQuery();
   const { data, isLoading, isError } = useUserCouponsQuery({
     page,
     limit: COUPONS_PAGE_SIZE,
   });
   const redeem = useRedeemCouponMutation();
-  // A failure here must not hide the coupons, so it only shows its own message
-  const stamps = useMyStampsQuery();
 
   const balance = points?.points ?? 0;
   const coupons = data?.items ?? [];
@@ -75,21 +75,22 @@ const MembershipCouponsSection = () => {
       )}
       {stamps.data?.window && <StampCard progress={stamps.data} />}
 
-      {isLoading && <p className="text-xs text-slate-500">Memuat kupon…</p>}
-      {isError && (
-        <p role="alert" className="text-xs text-red-700">
-          Gagal memuat kupon. Silakan coba lagi.
-        </p>
-      )}
-      {!isLoading && !isError && coupons.length === 0 && (
-        <div className="p-6 rounded-2xl bg-stone-50 border border-stone-200 text-center text-xs text-slate-500">
-          Belum ada kupon yang tersedia untuk ditukar.
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {coupons.map((coupon) => (
-          <CouponCard key={coupon.id} coupon={coupon} onRedeem={setSelectedCoupon} />
+      <div role="tablist" aria-label="Kupon" className="flex items-center gap-2">
+        {TABS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.value}
+            onClick={() => setTab(item.value)}
+            className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
+              tab === item.value
+                ? "bg-slate-900 text-white shadow-md"
+                : "bg-white text-slate-600 border border-stone-200 hover:bg-stone-100"
+            }`}
+          >
+            {item.label}
+          </button>
         ))}
       </div>
 
