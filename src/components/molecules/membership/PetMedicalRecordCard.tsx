@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { ClipboardList } from "lucide-react";
 import { IPetMedicalRecord } from "@/src/interfaces/user/pets";
 import { formatShortDate } from "@/src/utils/common/date";
+import GroomingReportDialog from "./GroomingReportDialog";
 import {
   formatTemperature,
   formatWeight,
@@ -53,6 +56,7 @@ const InpatientRecap = ({ record }: { record: IPetMedicalRecord }) => (
 );
 
 const PetMedicalRecordCard = ({ record }: { record: IPetMedicalRecord }) => {
+  const [reportOpen, setReportOpen] = useState(false);
   const isInpatient = record.type === "RAWAT_INAP";
   const isStillAdmitted = isInpatient && !record.discharged_at;
 
@@ -97,9 +101,21 @@ const PetMedicalRecordCard = ({ record }: { record: IPetMedicalRecord }) => {
         )}
         <Field label="Catatan Saat Pulang" value={record.discharge_notes} />
         {record.has_grooming_report && (
-          <p className="text-[11px] font-semibold text-[#8C6B28]">
-            Rapot grooming tersedia untuk kunjungan ini.
-          </p>
+          <>
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E8D9A8] bg-[#FFFDF4] px-3 py-1.5 text-[11px] font-bold text-[#8C6B28] transition-colors hover:bg-[#FEF3C7]"
+            >
+              <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" />
+              Lihat Rapot Grooming
+            </button>
+            <GroomingReportDialog
+              medicalRecordId={record.id}
+              open={reportOpen}
+              onOpenChange={setReportOpen}
+            />
+          </>
         )}
       </div>
 
