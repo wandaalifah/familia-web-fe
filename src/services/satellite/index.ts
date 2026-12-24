@@ -3,6 +3,7 @@ import qs from "qs";
 import { clearSession, getSession, setSession } from "../session/session";
 import { env } from "../config/env";
 import { describeApiError } from "@/src/utils/common/api-log";
+import { isRefreshRejected } from "@/src/utils/common/auth-refresh";
 import { apiRefreshToken } from "../api/login/user";
 import {
   getLoginPathByScope,
@@ -25,6 +26,11 @@ const resolveSessionScope = (config?: {
   if (config?.url?.startsWith("/admin/")) return "admin";
   if (config?.url?.startsWith("/user/")) return "member";
   return undefined;
+};
+
+const REFRESH_UNAVAILABLE_MESSAGE: Record<SessionScope, string> = {
+  admin: "The server could not be reached. Please try again.",
+  member: "Server sedang tidak bisa dihubungi. Silakan coba lagi.",
 };
 
 export const api = axios.create({
@@ -124,37 +130,38 @@ api.interceptors.response.use(
       throw error;
     }
 
-    try {
-      const res = await apiRefreshToken(session.refreshToken!, scope);
-      if (res.status === true) {
-        await setSession(res.data.token, scope);
-        // retry the request with flag to prevent infinite loop
-        const retryConfig = {
-          ...error.config,
-          _hasRefreshed: true,
-        };
-        return api.request(retryConfig);
-      } else {
-        // refresh returned false status
-        if (typeof globalThis.window !== "undefined") {
-          redirectToLogin(loginPath);
-        }
-        await clearSession(scope);
-        throw error;
-      }
-    } catch (refreshError) {
-      // refresh token failed
+    // Signs this scope out; only for a session that can no longer be renewed
+    const endSession = async () => {
       if (typeof globalThis.window !== "undefined") {
         redirectToLogin(loginPath);
       }
       await clearSession(scope);
       // Attach the resolved login path so client-side handling (isApiError)
       // can still redirect after the session cookies have been cleared.
-      const sessionExpiredError = new Error(
-        "refresh token expired",
-      ) as Error & { loginPath?: string };
-      sessionExpiredError.loginPath = loginPath;
-      throw sessionExpiredError;
+      return Object.assign(new Error("refresh token expired"), { loginPath });
+    };
+
+    if (!session.refreshToken) {
+      throw await endSession();
     }
+
+    let res;
+    try {
+      res = await apiRefreshToken(session.refreshToken, scope);
+    } catch (failure) {
+      if (isRefreshRejected(failure)) {
+        throw await endSession();
+      }
+      // Server or network trouble: keep the session so the user can retry
+      throw new Error(REFRESH_UNAVAILABLE_MESSAGE[scope]);
+    }
+
+    if (res.status !== true) {
+      throw await endSession();
+    }
+
+    await setSession(res.data.token, scope);
+    // retry the request with flag to prevent infinite loop
+    return api.request({ ...error.config, _hasRefreshed: true });
   },
 );
