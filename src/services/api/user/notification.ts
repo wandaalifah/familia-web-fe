@@ -21,7 +21,6 @@ export const apiGetUserNotifications = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -34,7 +33,6 @@ export const apiGetUnreadNotificationCount = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -47,7 +45,6 @@ export const apiMarkNotificationRead = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -60,7 +57,6 @@ export const apiMarkAllNotificationsRead = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

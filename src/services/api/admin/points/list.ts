@@ -19,7 +19,6 @@ export const apiGetPointHistory = async (query: IGetListPointQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -33,7 +32,6 @@ export const apiAdjustPoints = async (body: IAdjustPointsRequest) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

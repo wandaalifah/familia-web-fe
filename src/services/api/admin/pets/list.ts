@@ -27,7 +27,6 @@ export const apiGetPetList = async (query: IGetListPetQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -40,7 +39,6 @@ export const apiGetPetDetail = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -54,7 +52,6 @@ export const apiCreatePet = async (body: ICreatePetPayload) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -68,7 +65,6 @@ export const apiUpdatePet = async (id: string, body: IUpdatePetPayload) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -83,7 +79,6 @@ export const apiArchivePet = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -109,7 +104,6 @@ export const apiSearchPetOwners = async (search?: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

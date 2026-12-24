@@ -21,7 +21,6 @@ export const apiGetCouponList = async (query: IGetListCouponQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -34,7 +33,6 @@ export const apiGetCouponDetail = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -48,7 +46,6 @@ export const apiGetRedemptionList = async (query: IGetListRedemptionQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -62,7 +59,6 @@ export const apiRedeemCoupon = async (id: string, body: { userId: string }) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -80,7 +76,6 @@ export const apiCreateCoupon = async (body: {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -97,7 +92,6 @@ export const apiUpdateCoupon = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -110,7 +104,6 @@ export const apiDeleteCoupon = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

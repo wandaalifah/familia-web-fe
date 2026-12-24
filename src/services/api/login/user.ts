@@ -22,7 +22,6 @@ export const apiUpdatePassword = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -36,7 +35,6 @@ export const apiLoginUser = async (body: ILoginUserRequest) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -52,7 +50,6 @@ export const apiLogoutUser = async (scope: SessionScope) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -73,7 +70,6 @@ export const apiRefreshToken = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     throw handleAxiosError(error);
   }
 };

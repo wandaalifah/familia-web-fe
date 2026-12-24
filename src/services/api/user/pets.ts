@@ -17,7 +17,6 @@ export const apiGetUserPets = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -34,7 +33,6 @@ export const apiGetPetMedicalRecords = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -47,7 +45,6 @@ export const apiGetPetVaccines = async (petId: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

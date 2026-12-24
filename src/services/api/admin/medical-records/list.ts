@@ -21,7 +21,6 @@ export const apiGetMedicalRecordList = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -35,7 +34,6 @@ export const apiGetUpcomingDues = async (query: IGetUpcomingDuesQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -48,7 +46,6 @@ export const apiGetMedicalRecordDetail = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -98,7 +95,6 @@ export const apiCreateMedicalRecord = async (body: ICreateMedicalRecordBody) => 
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -115,7 +111,6 @@ export const apiUpdateMedicalRecord = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -128,7 +123,6 @@ export const apiDeleteMedicalRecord = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -145,7 +139,6 @@ export const apiCreateMedicalRecordBatch = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

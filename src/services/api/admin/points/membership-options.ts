@@ -29,7 +29,6 @@ export const apiSearchMembershipOptions = async (search: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

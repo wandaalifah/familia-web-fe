@@ -2,6 +2,7 @@ import axios from "axios";
 import qs from "qs";
 import { clearSession, getSession, setSession } from "../session/session";
 import { env } from "../config/env";
+import { describeApiError } from "@/src/utils/common/api-log";
 import { apiRefreshToken } from "../api/login/user";
 import {
   getLoginPathByScope,
@@ -49,14 +50,7 @@ api.interceptors.response.use(
     return response;
   },
   function (error) {
-    const status = error.response?.status ?? "NO_RESPONSE";
-    const method = (error.config?.method ?? "GET").toUpperCase();
-    const url = `${error.config?.baseURL ?? ""}${error.config?.url ?? ""}`;
-    const responseData = error.response?.data;
-    console.error(
-      `[API ERR] ${status} ${method} ${url}`,
-      responseData === undefined ? "" : JSON.stringify(responseData),
-    );
+    console.error(`[API ERR] ${describeApiError(error)}`);
     return Promise.reject(error);
   },
 );

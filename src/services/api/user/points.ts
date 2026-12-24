@@ -18,7 +18,6 @@ export const apiGetPointsSummary = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -32,7 +31,6 @@ export const apiGetPointsHistory = async (query: IGetPointsHistoryQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

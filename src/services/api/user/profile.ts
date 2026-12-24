@@ -19,7 +19,6 @@ export const apiGetUserProfile = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -36,7 +35,6 @@ export const apiUpdateUserProfile = async (
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

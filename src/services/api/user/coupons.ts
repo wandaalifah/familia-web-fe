@@ -18,7 +18,6 @@ export const apiGetUserCoupons = async (query: IGetUserCouponsQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -32,7 +31,6 @@ export const apiRedeemCoupon = async (couponId: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

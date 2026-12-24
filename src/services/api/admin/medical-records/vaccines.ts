@@ -19,7 +19,6 @@ export const apiGetVaccineCatalog = async (params: {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
