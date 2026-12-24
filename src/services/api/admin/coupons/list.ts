@@ -67,6 +67,7 @@ export const apiCreateCoupon = async (body: {
   title: string;
   description?: string;
   points_cost: number;
+  is_active?: boolean;
 }) => {
   try {
     const response = await api.post<IGlobalResponseDto<ICoupon>>(
@@ -82,7 +83,12 @@ export const apiCreateCoupon = async (body: {
 
 export const apiUpdateCoupon = async (
   id: string,
-  body: Partial<{ title: string; description: string; points_cost: number }>,
+  body: Partial<{
+    title: string;
+    description: string;
+    points_cost: number;
+    is_active: boolean;
+  }>,
 ) => {
   try {
     const response = await api.patch<IGlobalResponseDto<ICoupon>>(
@@ -104,6 +110,34 @@ export const apiDeleteCoupon = async (id: string) => {
 
     return response.data;
   } catch (error) {
+    return handleAxiosError(error);
+  }
+};
+
+// The cashier types the code the customer shows; the voucher comes back with customer and coupon
+export const apiGetRedemptionByCode = async (code: string) => {
+  try {
+    const response = await api.get<IGlobalResponseDto<IRedemption>>(
+      `/admin/reward/redemptions/code/${encodeURIComponent(code.trim())}`,
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    return handleAxiosError(error);
+  }
+};
+
+// Marks the voucher as used by the signed-in admin
+export const apiUseRedemption = async (id: string) => {
+  try {
+    const response = await api.patch<IGlobalResponseDto<IRedemption>>(
+      `/admin/reward/redemptions/${encodeURIComponent(id)}/use`,
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
     return handleAxiosError(error);
   }
 };

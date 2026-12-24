@@ -3,8 +3,10 @@
 import { IGlobalResponseDto } from "@/src/interfaces/global/pagination/response";
 import {
   IGetUserCouponsQuery,
+  IGetUserRedemptionsQuery,
   IRedeemCouponResponse,
   IUserCoupon,
+  IUserRedemption,
 } from "@/src/interfaces/user/coupons";
 import { api } from "../../satellite";
 import { handleAxiosError } from "@/src/utils/common/axios";
@@ -31,6 +33,21 @@ export const apiRedeemCoupon = async (couponId: string) => {
 
     return response.data;
   } catch (error) {
+    return handleAxiosError(error);
+  }
+};
+
+// Coupons the member redeemed, with the code to show at the cashier
+export const apiGetUserRedemptions = async (query: IGetUserRedemptionsQuery) => {
+  try {
+    const response = await api.get<IGlobalResponseDto<IUserRedemption[]>>(
+      "/user/redemptions",
+      { params: query },
+    );
+
+    return response.data;
+  } catch (error) {
+    console.log(error);
     return handleAxiosError(error);
   }
 };

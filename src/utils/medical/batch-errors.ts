@@ -66,7 +66,3 @@ export const parseBatchRecordErrors = (body: unknown): BatchRecordError[] => {
   }
   return fromRecordMessage(body.message);
 };
-
-/** The server's own message when it sent one (the generic `error` field is just "Bad Request"). */
-export const readServerMessage = (body: unknown, fallback: string): string =>
-  isObject(body) && typeof body.message === "string" ? body.message : fallback;

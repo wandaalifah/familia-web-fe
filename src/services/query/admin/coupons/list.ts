@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   apiGetCouponDetail,
   apiGetCouponList,
+  apiGetRedemptionByCode,
   apiGetRedemptionList,
 } from "../../../api/admin/coupons/list";
 import {
@@ -11,9 +12,11 @@ import {
   IGetListRedemptionQuery,
 } from "@/src/interfaces/admin/coupons/list";
 import { isApiError } from "@/src/utils/common/server-action";
+import { readServerMessage } from "@/src/utils/common/api-error";
 
 export const COUPON_LIST_KEY = "admin-coupon-list";
 export const REDEMPTION_LIST_KEY = "admin-redemption-list";
+export const REDEMPTION_CODE_KEY = "admin-redemption-code";
 
 export const useCouponListQuery = (query: IGetListCouponQuery) => {
   return useQuery({
@@ -59,6 +62,27 @@ export const useRedemptionListQuery = (query: IGetListRedemptionQuery) => {
       }
 
       return { items: response.data, pagination: response.pagination ?? null };
+    },
+  });
+};
+
+// Looks a voucher up by its code. Only runs once the cashier submitted a code, and a missing
+// code (404) is an expected answer, not something to retry.
+export const useRedemptionByCodeQuery = (code: string) => {
+  return useQuery({
+    queryKey: [REDEMPTION_CODE_KEY, code],
+    enabled: code.trim() !== "",
+    retry: false,
+    // The cashier sees the reason inline, so no error toast
+    meta: { silentError: true },
+    queryFn: async () => {
+      const response = await apiGetRedemptionByCode(code);
+
+      if (isApiError(response)) {
+        throw new Error(readServerMessage(response.error?.data, response.error?.message));
+      }
+
+      return response.data;
     },
   });
 };

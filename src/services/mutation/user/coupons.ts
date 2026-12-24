@@ -3,8 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRedeemCoupon } from "../../api/user/coupons";
 import { isApiError } from "@/src/utils/common/server-action";
-import { readServerMessage } from "@/src/utils/medical/batch-errors";
-import { USER_COUPONS_KEY } from "../../query/user/coupons";
+import { readServerMessage } from "@/src/utils/common/api-error";
+import { USER_COUPONS_KEY, USER_REDEMPTIONS_KEY } from "../../query/user/coupons";
 import {
   USER_POINTS_HISTORY_KEY,
   USER_POINTS_KEY,
@@ -41,6 +41,7 @@ export const useRedeemCouponMutation = () => {
       // The balance changed everywhere it is shown, and which coupons are affordable with it
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: [USER_COUPONS_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [USER_REDEMPTIONS_KEY] }),
         queryClient.invalidateQueries({ queryKey: [USER_POINTS_KEY] }),
         queryClient.invalidateQueries({ queryKey: [USER_POINTS_HISTORY_KEY] }),
         queryClient.invalidateQueries({ queryKey: ["user-profile"] }),
