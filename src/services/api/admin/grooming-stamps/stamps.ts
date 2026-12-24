@@ -47,3 +47,16 @@ export const apiVoidStamp = async (id: string, body: IVoidStampRequest) => {
     return handleAxiosError(error);
   }
 };
+
+// Marks the reward voucher as used at the cashier (existing coupon redemption endpoint)
+export const apiMarkRewardUsed = async (redemptionId: string) => {
+  try {
+    const response = await api.patch<IGlobalResponseDto<unknown>>(
+      `/admin/reward/redemptions/${encodeURIComponent(redemptionId)}/use`,
+    );
+
+    return response.data;
+  } catch (error) {
+    return handleAxiosError(error);
+  }
+};

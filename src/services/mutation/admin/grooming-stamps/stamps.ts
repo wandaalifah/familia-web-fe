@@ -3,8 +3,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   apiCreateManualStamp,
+  apiMarkRewardUsed,
   apiVoidStamp,
 } from "../../../api/admin/grooming-stamps/stamps";
+import { REDEMPTION_LIST_KEY } from "../../../query/admin/coupons/list";
 import { ADMIN_STAMPS_KEY } from "../../../query/admin/grooming-stamps/stamps";
 import { USER_STAMPS_KEY } from "../../../query/user/grooming-stamps";
 import {
@@ -26,6 +28,7 @@ const useRefreshStamps = () => {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: [ADMIN_STAMPS_KEY] }),
       queryClient.invalidateQueries({ queryKey: [USER_STAMPS_KEY] }),
+      queryClient.invalidateQueries({ queryKey: [REDEMPTION_LIST_KEY] }),
     ]);
 };
 
@@ -54,6 +57,24 @@ export const useVoidStampMutation = () => {
     meta: { successMessage: "Stamp voided." },
     mutationFn: async (vars: { id: string; body: IVoidStampRequest }) => {
       const response = await apiVoidStamp(vars.id, vars.body);
+
+      if (isApiError(response)) {
+        throw new Error(failureMessage(response));
+      }
+
+      return response.data;
+    },
+    onSuccess: refresh,
+  });
+};
+
+export const useMarkRewardUsedMutation = () => {
+  const refresh = useRefreshStamps();
+
+  return useMutation({
+    meta: { successMessage: "Voucher marked as used." },
+    mutationFn: async (redemptionId: string) => {
+      const response = await apiMarkRewardUsed(redemptionId);
 
       if (isApiError(response)) {
         throw new Error(failureMessage(response));
