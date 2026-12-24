@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiLoginUser, apiLogoutUser } from "../../api/login/user";
 import { isApiError } from "@/src/utils/common/server-action";
 import { setSession } from "../../session/session";
+import { isAdminToken } from "@/src/utils/common/token-role";
 import type { SessionScope } from "@/src/interfaces/global/session-scope";
 
 // Login User
@@ -15,6 +16,9 @@ export const useLoginUserMutation = (scope: SessionScope) => {
       }
       // Store tokens in cookies
       if (response.status && response.data) {
+        if (scope === "admin" && !isAdminToken(response.data.access_token)) {
+          throw new Error("This account does not have admin access.");
+        }
         await setSession({
           accessToken: response.data.access_token,
           refreshToken: response.data.refresh_token,
