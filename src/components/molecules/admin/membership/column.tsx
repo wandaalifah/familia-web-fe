@@ -3,15 +3,17 @@
 import { IMembership } from "@/src/interfaces/admin/membership/list";
 import { ColumnDef } from "@tanstack/react-table";
 import { BaseButton } from "@/src/components/atoms/button";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, PawPrint } from "lucide-react";
 import { formatShortDate } from "@/src/utils/common/date";
 
 interface Props {
   onChangeTier: (id: string) => void;
+  onStamps: (id: string) => void;
 }
 
 export const getColumnsManageMembership = ({
   onChangeTier,
+  onStamps,
 }: Props): ColumnDef<IMembership>[] => [
   {
     id: "id",
@@ -132,11 +134,19 @@ export const getColumnsManageMembership = ({
           >
             <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
           </BaseButton>
+          <BaseButton
+            variant={"outline"}
+            aria-label="Grooming stamps"
+            className="h-9 w-9 cursor-pointer border-none bg-transparent p-0 text-[#6B7280] shadow-none hover:bg-[#F3F4F6] hover:text-[#1A1A1A]"
+            onClick={() => onStamps(row.original.id)}
+          >
+            <PawPrint aria-hidden="true" className="h-4 w-4" />
+          </BaseButton>
         </div>
       );
     },
     meta: {
-      className: "w-16",
+      className: "w-28",
     },
   },
 ];

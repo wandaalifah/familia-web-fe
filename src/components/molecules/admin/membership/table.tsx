@@ -7,6 +7,7 @@ import { useShallow } from "zustand/shallow";
 import { useMemo, useState } from "react";
 import MemberFormModal, { MemberFormValues } from "./member-form-modal";
 import TierChangeModal, { TierChangeValues } from "./tier-change-modal";
+import StampModal from "./stamp-modal";
 import { getColumnsManageMembership } from "./column";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import {
@@ -22,7 +23,8 @@ import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 type ModalState =
   | { type: "closed" }
   | { type: "create" }
-  | { type: "change-tier"; id: string };
+  | { type: "change-tier"; id: string }
+  | { type: "stamps"; id: string };
 
 const CLOSED: ModalState = { type: "closed" };
 
@@ -58,6 +60,8 @@ const MembershipTable = () => {
     modal.type === "change-tier"
       ? rows.find((row) => row.id === modal.id)
       : undefined;
+  const stampMember =
+    modal.type === "stamps" ? rows.find((row) => row.id === modal.id) : undefined;
 
   const handleCreate = async (values: MemberFormValues) => {
     try {
@@ -106,6 +110,7 @@ const MembershipTable = () => {
     () =>
       getColumnsManageMembership({
         onChangeTier: (id) => setModal({ type: "change-tier", id }),
+        onStamps: (id) => setModal({ type: "stamps", id }),
       }),
     [],
   );
@@ -154,6 +159,17 @@ const MembershipTable = () => {
         currentTierId={selected?.tierId ?? null}
         tierOptions={tierOptions ?? []}
         onSubmit={handleChangeTier}
+        onOpenChange={(open) => !open && setModal(CLOSED)}
+      />
+      <StampModal
+        key={modal.type === "stamps" ? modal.id : "stamps"}
+        open={modal.type === "stamps" && Boolean(stampMember)}
+        userId={stampMember?.userId}
+        memberName={
+          stampMember
+            ? `${stampMember.users.first_name} ${stampMember.users.last_name}`
+            : ""
+        }
         onOpenChange={(open) => !open && setModal(CLOSED)}
       />
     </div>
