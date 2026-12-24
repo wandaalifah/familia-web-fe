@@ -12,6 +12,8 @@ export const useOwnerStampsQuery = (userId: string | undefined) => {
     queryKey: [ADMIN_STAMPS_KEY, userId],
     enabled: Boolean(userId),
     retry: false,
+    // Another admin may have changed the card since it was last opened
+    staleTime: 0,
     queryFn: async () => {
       const response = await apiGetOwnerStamps(userId as string);
 

@@ -162,7 +162,7 @@ const MembershipTable = () => {
         onOpenChange={(open) => !open && setModal(CLOSED)}
       />
       <StampModal
-        key={stampMember?.id ?? "stamps"}
+        key={modal.type === "stamps" ? modal.id : "stamps"}
         open={modal.type === "stamps" && Boolean(stampMember)}
         userId={stampMember?.userId}
         memberName={

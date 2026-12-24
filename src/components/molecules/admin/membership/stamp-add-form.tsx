@@ -12,8 +12,15 @@ const NOTE_MAX_LENGTH = 500;
 // Midday in Jakarta, so a plain date can never fall on the wrong side of a day boundary
 const NOON_JAKARTA = "T12:00:00+07:00";
 
+const todayInJakarta = (): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+
 const addStampSchema = yup.object({
-  earned_on: yup.string().default(""),
+  // Blank means today. A future day is refused here instead of after a server round-trip.
+  earned_on: yup
+    .string()
+    .default("")
+    .test("not-future", "The date cannot be in the future", (value) => !value || value <= todayInJakarta()),
   note: yup
     .string()
     .trim()
@@ -34,7 +41,8 @@ export const toStampRequest = (
 });
 
 interface StampAddFormProps {
-  onSubmit: (values: AddStampValues) => Promise<void>;
+  /** Resolves true when the stamp was saved; the form keeps what was typed otherwise. */
+  onSubmit: (values: AddStampValues) => Promise<boolean>;
 }
 
 // Adds a stamp by hand for a grooming that was never entered as a medical record
@@ -51,8 +59,7 @@ const StampAddForm = ({ onSubmit }: StampAddFormProps) => {
   });
 
   const submit = async (values: AddStampValues) => {
-    await onSubmit(values);
-    reset();
+    if (await onSubmit(values)) reset();
   };
 
   return (
@@ -65,9 +72,14 @@ const StampAddForm = ({ onSubmit }: StampAddFormProps) => {
         <BaseInput
           id="stamp-earned-on"
           type="date"
+          max={todayInJakarta()}
+          aria-invalid={!!errors.earned_on}
           className="h-10 rounded-lg border-[#D1D5DB] text-sm text-[#1A1A1A]"
           {...register("earned_on")}
         />
+        {errors.earned_on && (
+          <p className="text-xs text-[#B91C1C]">{errors.earned_on.message}</p>
+        )}
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="stamp-note" className="text-sm font-medium text-[#374151]">

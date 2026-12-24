@@ -78,11 +78,16 @@ const StampModal = ({ open, userId, memberName, onOpenChange }: StampModalProps)
   };
 
   // Failures are toasted by the global MutationCache handler (app/providers.tsx)
-  const handleAdd = async (values: AddStampValues) => {
-    if (!userId) return;
+  const handleAdd = async (values: AddStampValues): Promise<boolean> => {
+    if (!userId) return false;
+    // Built outside the try: a bad date must not vanish into the empty catch below
+    const request = toStampRequest(values);
     try {
-      await createStamp.mutateAsync({ userId, ...toStampRequest(values) });
-    } catch {}
+      await createStamp.mutateAsync({ userId, ...request });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleConfirm = async (note?: string) => {
@@ -134,8 +139,8 @@ const StampModal = ({ open, userId, memberName, onOpenChange }: StampModalProps)
             />
           )}
 
-          {data && !action && (
-            <>
+          {data && (
+            <div className={action ? "hidden" : "grid gap-5"}>
               <div className="flex items-center justify-between rounded-xl bg-[#F9FAFB] p-4">
                 <div>
                   <p className="text-2xl font-bold text-[#1A1A1A]">
@@ -193,7 +198,7 @@ const StampModal = ({ open, userId, memberName, onOpenChange }: StampModalProps)
               </section>
 
               <StampAddForm onSubmit={handleAdd} />
-            </>
+            </div>
           )}
         </div>
       </DialogContent>
