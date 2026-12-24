@@ -7,12 +7,25 @@ export interface IGetListTierQuery {
   search?: string;
 }
 
+/** One entry of a tier's benefit list, as the API stores it. */
+export interface ITierBenefit {
+  code?: string;
+  label: string;
+  /** Rupiah value of a reward or voucher, when it has one. */
+  amount_idr?: number;
+  discount_percent?: number;
+  /** How often it can be used: "monthly", "yearly" or "once". */
+  frequency?: string;
+  [key: string]: unknown;
+}
+
 export interface ITier {
   id: string;
   name: string;
   description: string;
   level: number;
   required_points: number;
+  benefits?: unknown;
   created_at: Date | string;
   updated_at: Date | string;
   _count: {
@@ -42,6 +55,7 @@ export interface ICreateTierRequest {
   description?: string;
   level: number;
   required_points?: number;
+  benefits?: ITierBenefit[];
 }
 
 export interface IUpdateTierRequest {
@@ -49,6 +63,7 @@ export interface IUpdateTierRequest {
   description?: string;
   level?: number;
   required_points?: number;
+  benefits?: ITierBenefit[];
   resync_members?: boolean;
 }
 
