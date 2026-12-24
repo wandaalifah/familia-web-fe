@@ -1,5 +1,6 @@
 export type StampSource = "RECORD" | "MANUAL";
-export type StampRewardStatus = "ACTIVE" | "USED";
+/** EXPIRED: still unused but past `expires_at`. */
+export type StampRewardStatus = "ACTIVE" | "USED" | "EXPIRED";
 
 export interface IStampItem {
   id: string;
@@ -8,7 +9,7 @@ export interface IStampItem {
   source: StampSource;
 }
 
-/** The free grooming voucher; it never expires. */
+/** The free grooming voucher; it must be redeemed before `expires_at` (6 months after it was issued). */
 export interface IStampReward {
   redemption_id: string;
   /** The membership year (1 = first) the voucher was earned in. */
@@ -18,6 +19,7 @@ export interface IStampReward {
   status: StampRewardStatus;
   issued_at: string;
   used_at: string | null;
+  expires_at: string | null;
 }
 
 /** GET /user/grooming-stamps */

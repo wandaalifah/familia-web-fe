@@ -8,17 +8,20 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { formatShortDate } from "@/src/utils/common/date";
 
 const COPIED_RESET_MS = 2200;
 
 interface StampVoucherDialogProps {
   open: boolean;
   code: string;
+  /** ISO date-time the voucher stops being valid. */
+  expiresAt: string | null;
   onOpenChange: (open: boolean) => void;
 }
 
 // The free grooming voucher: the code is what the cashier asks for
-const StampVoucherDialog = ({ open, code, onOpenChange }: StampVoucherDialogProps) => {
+const StampVoucherDialog = ({ open, code, expiresAt, onOpenChange }: StampVoucherDialogProps) => {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -53,7 +56,10 @@ const StampVoucherDialog = ({ open, code, onOpenChange }: StampVoucherDialogProp
         </DialogTitle>
         <DialogDescription className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
           Tunjukkan kode voucher ini kepada tim resepsionis Familia Vet &amp; Care saat
-          kunjungan berikutnya. Kode tidak memiliki masa kedaluwarsa.
+          kunjungan berikutnya.{" "}
+          {expiresAt
+            ? `Tukarkan sebelum ${formatShortDate(expiresAt)}.`
+            : "Kode tidak memiliki masa kedaluwarsa."}
         </DialogDescription>
 
         <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl border-[1.5px] border-dashed border-[#E8B84B] bg-[#FFFDF4] p-3.5">

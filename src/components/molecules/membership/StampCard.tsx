@@ -23,7 +23,7 @@ interface StampCardProps {
 }
 
 const counterLabel = (state: StampCardState, remaining: number): string => {
-  if (state === "reward-ready" || state === "reward-used") return "Lengkap!";
+  if (state !== "in-progress") return "Lengkap!";
   return `Sisa ${remaining}`;
 };
 
@@ -47,11 +47,12 @@ const TearLine = () => (
 const StampCard = ({ progress }: StampCardProps) => {
   const [voucherOpen, setVoucherOpen] = useState(false);
   const [voucherCode, setVoucherCode] = useState<string | null>(null);
+  const [voucherExpiresAt, setVoucherExpiresAt] = useState<string | null>(null);
   const carriedOver = progress.unused_rewards.find((item) => item.code);
   const state = getStampCardState(progress);
   const slots = buildStampSlots(progress);
   const reward = progress.reward;
-  const isComplete = state === "reward-ready" || state === "reward-used";
+  const isComplete = state !== "in-progress";
   const progressPct = Math.min((progress.count / progress.target) * 100, 100);
 
   return (
@@ -128,12 +129,14 @@ const StampCard = ({ progress }: StampCardProps) => {
           <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-[#F0DC9E] bg-[#FFFDF4] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-[13px]">
             <p className="inline-flex items-center gap-1.5 font-semibold text-[#8A6414]">
               <Gift aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              Kamu masih punya 1× grooming gratis dari tahun keanggotaan ke-{carriedOver.cycle}.
+              Kamu masih punya 1× grooming gratis dari tahun keanggotaan ke-{carriedOver.cycle}
+              {carriedOver.expires_at ? `, tukarkan sebelum ${formatShortDate(carriedOver.expires_at)}` : ""}.
             </p>
             <button
               type="button"
               onClick={() => {
                 setVoucherCode(carriedOver.code);
+                setVoucherExpiresAt(carriedOver.expires_at);
                 setVoucherOpen(true);
               }}
               className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#B4831F] px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-[#9A6B16] active:scale-[0.98]"
@@ -156,6 +159,10 @@ const StampCard = ({ progress }: StampCardProps) => {
               `Gratis 1× grooming sudah dipakai${
                 reward?.used_at ? ` pada ${formatShortDate(reward.used_at)}` : ""
               }. Kartu baru dimulai ${
+                progress.window ? formatShortDate(progress.window.end) : "di tahun keanggotaan berikutnya"
+              }.`}
+            {state === "reward-expired" &&
+              `Voucher grooming gratis kedaluwarsa pada ${formatShortDate(reward?.expires_at)} karena tidak ditukarkan. Kartu baru dimulai ${
                 progress.window ? formatShortDate(progress.window.end) : "di tahun keanggotaan berikutnya"
               }.`}
             {state === "in-progress" && (
@@ -206,7 +213,9 @@ const StampCard = ({ progress }: StampCardProps) => {
             1× Grooming Gratis
           </h4>
           <p className="mt-1 max-w-[190px] text-xs leading-relaxed text-[#57534E]">
-            Satu kali per tahun, tanpa masa kedaluwarsa
+            {reward?.expires_at && state === "reward-ready"
+              ? `Tukarkan sebelum ${formatShortDate(reward.expires_at)}`
+              : "Tukarkan dalam 6 bulan setelah kupon didapat"}
           </p>
         </div>
 
@@ -216,6 +225,7 @@ const StampCard = ({ progress }: StampCardProps) => {
               type="button"
               onClick={() => {
                 setVoucherCode(reward.code);
+                setVoucherExpiresAt(reward.expires_at);
                 setVoucherOpen(true);
               }}
               className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#B4831F] px-4 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_-6px_rgba(154,107,22,0.55)] transition-all hover:bg-[#9A6B16] active:scale-[0.98]"
@@ -228,6 +238,12 @@ const StampCard = ({ progress }: StampCardProps) => {
             <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E8E2D5] bg-[#FAF8F3] px-3 py-2 text-xs font-semibold text-[#57534E]">
               <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#9A6B16]" />
               Sudah dipakai
+            </div>
+          )}
+          {state === "reward-expired" && (
+            <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E8E2D5] bg-[#FAF8F3] px-3 py-2 text-xs font-semibold text-[#57534E]">
+              <Lock aria-hidden="true" className="h-3.5 w-3.5 text-[#9A6B16]" />
+              Kedaluwarsa
             </div>
           )}
           {state === "in-progress" && (
@@ -249,7 +265,12 @@ const StampCard = ({ progress }: StampCardProps) => {
       </div>
 
       {voucherCode && (
-        <StampVoucherDialog open={voucherOpen} code={voucherCode} onOpenChange={setVoucherOpen} />
+        <StampVoucherDialog
+          open={voucherOpen}
+          code={voucherCode}
+          expiresAt={voucherExpiresAt}
+          onOpenChange={setVoucherOpen}
+        />
       )}
     </section>
   );

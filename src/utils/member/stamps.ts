@@ -1,11 +1,12 @@
 import type { IStampProgress } from "@/src/interfaces/user/grooming-stamps";
 
-export type StampCardState = "reward-ready" | "reward-used" | "in-progress";
+export type StampCardState = "reward-ready" | "reward-used" | "reward-expired" | "in-progress";
 
 /** What the card tells the member. A card is always open: a new one starts every membership year. */
 export const getStampCardState = (progress: IStampProgress): StampCardState => {
   if (progress.reward) {
-    return progress.reward.status === "USED" ? "reward-used" : "reward-ready";
+    if (progress.reward.status === "USED") return "reward-used";
+    return progress.reward.status === "EXPIRED" ? "reward-expired" : "reward-ready";
   }
   return "in-progress";
 };

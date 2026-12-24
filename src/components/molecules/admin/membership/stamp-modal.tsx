@@ -156,9 +156,18 @@ const StampModal = ({ open, userId, memberName, onOpenChange }: StampModalProps)
                   <div className="text-right">
                     <p className="flex items-center justify-end gap-1.5 text-sm font-semibold text-[#047857]">
                       <Gift aria-hidden="true" className="h-4 w-4" />
-                      {reward.status === "USED" ? "Free grooming used" : "Free grooming ready"}
+                      {reward.status === "USED"
+                        ? "Free grooming used"
+                        : reward.status === "EXPIRED"
+                          ? "Free grooming expired"
+                          : "Free grooming ready"}
                     </p>
                     <p className="text-sm font-bold tracking-wider text-[#1A1A1A]">{reward.code}</p>
+                    {reward.expires_at && reward.status !== "USED" && (
+                      <p className="text-xs text-[#6B7280]">
+                        Redeem before {formatShortDate(reward.expires_at)}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-[#6B7280]">Free grooming not earned yet</p>
