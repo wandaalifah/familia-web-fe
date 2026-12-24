@@ -21,6 +21,7 @@ import {
 import { ICreateMedicalRecordBody } from "@/src/services/api/admin/medical-records/list";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import { localInputToIso, toDateTimeLocalInput } from "@/src/utils/medical/datetime";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
   | { type: "closed" }
@@ -40,6 +41,8 @@ const toDateInput = (value: Date | string | null): string =>
 const MedicalRecordTable = () => {
   const searchParams = useSearchParams();
   const petIdFilter = searchParams.get("petId");
+  const resetMedicalQuery = useManageMedicalRecordQueryStore((state) => state.resetMedicalQuery);
+  useResetOnUnmount(resetMedicalQuery);
   const { medicalQuery, setMedicalQuery } = useManageMedicalRecordQueryStore();
   const [modal, setModal] = useState<ModalState>(CLOSED);
 
@@ -48,7 +51,7 @@ const MedicalRecordTable = () => {
     [medicalQuery, petIdFilter],
   );
 
-  const { data, isLoading } = useMedicalRecordListQuery(query);
+  const { data, isLoading, isPlaceholderData } = useMedicalRecordListQuery(query);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -168,7 +171,7 @@ const MedicalRecordTable = () => {
         data={rows}
         pagination={pagination}
         onPageChange={(page) => setMedicalQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         rowId="id"
       />
 

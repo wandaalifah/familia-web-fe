@@ -2,12 +2,36 @@ import axios from "axios";
 import qs from "qs";
 import { clearSession, getSession, setSession } from "../session/session";
 import { env } from "../config/env";
+import { describeApiError } from "@/src/utils/common/api-log";
+import { isRefreshRejected } from "@/src/utils/common/auth-refresh";
 import { apiRefreshToken } from "../api/login/user";
 import {
-  getLoginPathByRole,
-  getRoleFromToken,
+  getLoginPathByScope,
   redirectToLogin,
 } from "@/src/utils/common/auth-redirect";
+import type { SessionScope } from "@/src/interfaces/global/session-scope";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Which session to use for paths that do not imply one (the /auth/* endpoints). */
+    sessionScope?: SessionScope;
+  }
+}
+
+const resolveSessionScope = (config?: {
+  url?: string;
+  sessionScope?: SessionScope;
+}): SessionScope | undefined => {
+  if (config?.sessionScope) return config.sessionScope;
+  if (config?.url?.startsWith("/admin/")) return "admin";
+  if (config?.url?.startsWith("/user/")) return "member";
+  return undefined;
+};
+
+const REFRESH_UNAVAILABLE_MESSAGE: Record<SessionScope, string> = {
+  admin: "The server could not be reached. Please try again.",
+  member: "Server sedang tidak bisa dihubungi. Silakan coba lagi.",
+};
 
 export const api = axios.create({
   baseURL: env.API.URL,
@@ -32,14 +56,7 @@ api.interceptors.response.use(
     return response;
   },
   function (error) {
-    const status = error.response?.status ?? "NO_RESPONSE";
-    const method = (error.config?.method ?? "GET").toUpperCase();
-    const url = `${error.config?.baseURL ?? ""}${error.config?.url ?? ""}`;
-    const responseData = error.response?.data;
-    console.error(
-      `[API ERR] ${status} ${method} ${url}`,
-      responseData === undefined ? "" : JSON.stringify(responseData),
-    );
+    console.error(`[API ERR] ${describeApiError(error)}`);
     return Promise.reject(error);
   },
 );
@@ -47,7 +64,8 @@ api.interceptors.response.use(
 
 api.interceptors.request.use(
   async function (config) {
-    const session = await getSession();
+    const scope = resolveSessionScope(config);
+    const session = scope ? await getSession(scope) : undefined;
     // Only attach a token when one exists — never send "Bearer undefined"
     if (session?.accessToken) {
       config.headers["Authorization"] = `Bearer ${session.accessToken}`;
@@ -82,13 +100,15 @@ api.interceptors.response.use(
       throw error;
     }
 
-    // Read the session BEFORE it gets cleared so every redirect sends the user
-    // to the login page matching the role in their last token
-    // (admin → /admin/login, customer → /member).
-    const session = await getSession();
-    const loginPath = getLoginPathByRole(
-      getRoleFromToken(session.accessToken ?? session.refreshToken),
-    );
+    // A request without a session has nothing to refresh or clear
+    const scope = resolveSessionScope(error.config);
+    if (!scope) {
+      throw error;
+    }
+
+    // Only this scope's session is touched; the other one stays signed in
+    const session = await getSession(scope);
+    const loginPath = getLoginPathByScope(scope);
 
     // Handle 403 (refresh token expired) or 401/403 on refresh endpoint
     if (status === 403 || (status === 401 && isRefreshTokenRequest)) {
@@ -96,7 +116,7 @@ api.interceptors.response.use(
         redirectToLogin(loginPath);
         return new Promise(() => {}); // Prevent further execution
       }
-      clearSession();
+      await clearSession(scope);
       throw error;
     }
 
@@ -106,41 +126,45 @@ api.interceptors.response.use(
       if (typeof globalThis.window !== "undefined") {
         redirectToLogin(loginPath);
       }
-      clearSession();
+      await clearSession(scope);
       throw error;
     }
 
-    try {
-      const res = await apiRefreshToken(session.refreshToken!);
-      if (res.status === true) {
-        await setSession(res.data.token);
-        // retry the request with flag to prevent infinite loop
-        const retryConfig = {
-          ...error.config,
-          _hasRefreshed: true,
-        };
-        return api.request(retryConfig);
-      } else {
-        // refresh returned false status
-        if (typeof globalThis.window !== "undefined") {
-          redirectToLogin(loginPath);
-        }
-        clearSession();
-        throw error;
-      }
-    } catch (refreshError) {
-      // refresh token failed
+    // Signs this scope out; only for a session that can no longer be renewed
+    const endSession = async () => {
       if (typeof globalThis.window !== "undefined") {
         redirectToLogin(loginPath);
       }
-      clearSession();
+      await clearSession(scope);
       // Attach the resolved login path so client-side handling (isApiError)
       // can still redirect after the session cookies have been cleared.
-      const sessionExpiredError = new Error(
-        "refresh token expired",
-      ) as Error & { loginPath?: string };
-      sessionExpiredError.loginPath = loginPath;
-      throw sessionExpiredError;
+      return Object.assign(new Error("refresh token expired"), { loginPath });
+    };
+
+    if (!session.refreshToken) {
+      throw await endSession();
     }
+
+    let res;
+    try {
+      res = await apiRefreshToken(session.refreshToken, scope);
+    } catch (failure) {
+      if (isRefreshRejected(failure)) {
+        throw await endSession();
+      }
+      // Server or network trouble: keep the session so the user can retry
+      throw new Error(REFRESH_UNAVAILABLE_MESSAGE[scope]);
+    }
+
+    if (!res?.access_token || !res?.refresh_token) {
+      throw await endSession();
+    }
+
+    await setSession(
+      { accessToken: res.access_token, refreshToken: res.refresh_token },
+      scope,
+    );
+    // retry the request with flag to prevent infinite loop
+    return api.request({ ...error.config, _hasRefreshed: true });
   },
 );

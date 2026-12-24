@@ -11,17 +11,20 @@ import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import { getColumnsRedemptionHistory } from "./column-redemption";
 import { useManageRedemptionQueryStore } from "@/src/store/admin/coupons/query";
 import { useRedemptionListQuery } from "@/src/services/query/admin/coupons/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const REDEMPTION_FILTER_CONFIG: FilterConfig[] = [
   { key: "dateRange", label: "Redemption Date", type: "date-range" },
 ];
 
 const RedemptionHistoryTab = () => {
+  const resetRedemptionQuery = useManageRedemptionQueryStore((state) => state.resetRedemptionQuery);
+  useResetOnUnmount(resetRedemptionQuery);
   const { redemptionQuery, setRedemptionQuery } = useManageRedemptionQueryStore();
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<Record<string, string>>({});
 
-  const { data, isLoading } = useRedemptionListQuery(redemptionQuery);
+  const { data, isLoading, isPlaceholderData } = useRedemptionListQuery(redemptionQuery);
   const rows = useMemo(() => data?.items ?? [], [data]);
 
   const debouncedSearch = useMemo(() => debounce(setSearch, 500), []);
@@ -111,7 +114,7 @@ const RedemptionHistoryTab = () => {
         columns={columns}
         data={filteredRows}
         rowId="id"
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         pagination={data?.pagination ?? undefined}
         onPageChange={(page) => setRedemptionQuery({ page })}
       />

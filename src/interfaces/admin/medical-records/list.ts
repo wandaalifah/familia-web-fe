@@ -10,7 +10,7 @@ export interface IGetListMedicalRecordQuery {
   limit: number;
   sort_by?: "created_at" | "administered_at" | "title" | "type" | "next_due_date";
   sort_order?: "asc" | "desc";
-  search_by?: "title" | "diagnosis" | "vaccine_name" | "doctor_name";
+  search_by?: "title" | "diagnosis" | "vaccine_name" | "doctor_name" | "pet";
   search?: string;
   petId?: string;
   userId?: string;

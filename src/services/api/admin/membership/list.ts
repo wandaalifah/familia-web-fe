@@ -20,7 +20,6 @@ export const apiGetMembershipList = async (query: IGetListMembershipQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -33,7 +32,6 @@ export const apiGetMembershipDetail = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -47,7 +45,6 @@ export const apiCreateMembership = async (body: ICreateMembershipRequest) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -61,7 +58,6 @@ export const apiUpdateMembershipTier = async (id: string, tierId: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -77,7 +73,6 @@ export const apiGetTierOptions = async () => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

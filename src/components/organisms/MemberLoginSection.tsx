@@ -60,7 +60,7 @@ export default function MemberLoginSection() {
     mode: "onTouched",
   });
 
-  const { mutate: loginUser, isPending: isLoading } = useLoginUserMutation();
+  const { mutate: loginUser, isPending: isLoading } = useLoginUserMutation("member");
 
   const onSubmit = (values: LoginFormValues) => {
     setFormError("");

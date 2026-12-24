@@ -11,11 +11,11 @@ export const apiRegisterAdmin = async (body: IRegisterAdminRequest) => {
     const response = await api.post<IGlobalResponseDto<IRegisterAdminResponse>>(
       "/auth/register-admin",
       body,
+      { sessionScope: "admin" },
     );
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };

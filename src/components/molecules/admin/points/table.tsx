@@ -20,16 +20,19 @@ import {
   usePointHistoryQuery,
 } from "@/src/services/query/admin/points/list";
 import { useAdjustPointsMutation } from "@/src/services/mutation/admin/points/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const DEFAULT_SORT_BY: SortableField = "created_at";
 const DEFAULT_SORT_ORDER: SortOrder = "desc";
 
 const PointsTable = () => {
+  const resetPointQuery = useManagePointQueryStore((state) => state.resetPointQuery);
+  useResetOnUnmount(resetPointQuery);
   const { pointQuery, setPointQuery } = useManagePointQueryStore();
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
 
-  const { data, isLoading } = usePointHistoryQuery(pointQuery);
+  const { data, isLoading, isPlaceholderData } = usePointHistoryQuery(pointQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -97,7 +100,6 @@ const PointsTable = () => {
         type: values.type,
         description: values.description,
       });
-      setMemberSearch("");
     } catch (error) {
       // Toasted globally; rethrow so the form keeps its values
       throw error;
@@ -155,13 +157,12 @@ const PointsTable = () => {
         rowId="id"
         pagination={pagination}
         onPageChange={(page) => setPointQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
       />
 
       <AdjustPointsModal
         open={adjustOpen}
         membershipOptions={membershipOptions}
-        memberSearch={memberSearch}
         onMemberSearchChange={setMemberSearch}
         isSearchingMembers={isSearchingMembers}
         onSubmit={handleAdjust}

@@ -1,5 +1,6 @@
 import type { MedicalRecordType } from "@/src/interfaces/user/pets";
 import type { PointTransactionType } from "@/src/interfaces/user/points";
+import { describeBenefit, parseBenefits } from "@/src/utils/common/tier-benefits";
 
 const JAKARTA_TIME_ZONE = "Asia/Jakarta";
 
@@ -39,8 +40,6 @@ export const formatTemperature = (celsius: number | null | undefined): string =>
 export const formatPointsAmount = (amount: number): string =>
   `${amount > 0 ? "+" : ""}${amount.toLocaleString("id-ID")} Pts`;
 
-/** Benefits come as free-form JSON; only a plain list of texts can be shown. */
+/** Benefits come as free-form JSON; each one is shown as a single line of text. */
 export const toBenefitList = (benefits: unknown): string[] =>
-  Array.isArray(benefits)
-    ? benefits.filter((item): item is string => typeof item === "string" && item.trim() !== "")
-    : [];
+  parseBenefits(benefits).map(describeBenefit);

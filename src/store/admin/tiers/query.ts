@@ -4,6 +4,7 @@ import { create } from "zustand";
 interface IManageTierQuery {
   tierQuery: IGetListTierQuery;
   setTierQuery: (query: Partial<IGetListTierQuery>) => void;
+  resetTierQuery: () => void;
 }
 
 const DEFAULT_QUERY: IGetListTierQuery = {
@@ -19,5 +20,6 @@ export const useManageTierQueryStore = create<IManageTierQuery>()(
     tierQuery: DEFAULT_QUERY,
     setTierQuery: (query) =>
       set({ tierQuery: { ...get().tierQuery, ...query } }),
+    resetTierQuery: () => set({ tierQuery: DEFAULT_QUERY }),
   }),
 );

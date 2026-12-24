@@ -17,6 +17,7 @@ import {
   useCreateMembershipMutation,
   useUpdateMembershipTierMutation,
 } from "@/src/services/mutation/admin/membership/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
   | { type: "closed" }
@@ -29,6 +30,8 @@ const MembershipTable = () => {
   const [modal, setModal] = useState<ModalState>(CLOSED);
   const [filters, setFilters] = useState<Record<string, string>>({});
 
+  const resetMembershipQuery = useManageMembershipQueryStore((state) => state.resetMembershipQuery);
+  useResetOnUnmount(resetMembershipQuery);
   const { membershipQuery, setMembershipQuery } = useManageMembershipQueryStore(
     useShallow(({ membershipQuery, setMembershipQuery }) => ({
       membershipQuery,

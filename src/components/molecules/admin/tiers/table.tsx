@@ -7,6 +7,7 @@ import TierFormModal, { TierFormValues } from "./tier-form-modal";
 import DeleteTierModal from "./delete-tier-modal";
 import { getColumnsManageTiers } from "./column";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
+import { parseBenefits, toBenefitPayload } from "@/src/utils/common/tier-benefits";
 import { useManageTierQueryStore } from "@/src/store/admin/tiers/query";
 import { useTierListQuery } from "@/src/services/query/admin/tiers/list";
 import {
@@ -14,6 +15,7 @@ import {
   useDeleteTierMutation,
   useUpdateTierMutation,
 } from "@/src/services/mutation/admin/tiers/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
   | { type: "closed" }
@@ -24,6 +26,8 @@ type ModalState =
 const CLOSED: ModalState = { type: "closed" };
 
 const TiersTable = () => {
+  const resetTierQuery = useManageTierQueryStore((state) => state.resetTierQuery);
+  useResetOnUnmount(resetTierQuery);
   const { tierQuery, setTierQuery } = useManageTierQueryStore();
   const { data, isLoading, isFetching } = useTierListQuery(tierQuery);
   const createTier = useCreateTierMutation();
@@ -44,7 +48,10 @@ const TiersTable = () => {
 
   const handleCreate = async (values: TierFormValues) => {
     try {
-      await createTier.mutateAsync(values);
+      await createTier.mutateAsync({
+        ...values,
+        benefits: toBenefitPayload(values.benefits),
+      });
     } catch (error) {
       // Toasted globally; rethrow so the form stays open
       throw error;
@@ -54,7 +61,10 @@ const TiersTable = () => {
   const handleUpdate = async (values: TierFormValues) => {
     if (!selected) return;
     try {
-      await updateTier.mutateAsync({ id: selected.id, body: values });
+      await updateTier.mutateAsync({
+        id: selected.id,
+        body: { ...values, benefits: toBenefitPayload(values.benefits) },
+      });
     } catch (error) {
       throw error;
     }
@@ -125,6 +135,7 @@ const TiersTable = () => {
             description: selected.description,
             level: selected.level,
             required_points: selected.required_points,
+            benefits: parseBenefits(selected.benefits),
           }
         }
         onSubmit={handleUpdate}

@@ -10,15 +10,18 @@ import {
 import { useManageNotificationQueryStore } from "@/src/store/admin/notifications/query";
 import { useAdminNotificationsQuery } from "@/src/services/query/admin/notifications/list";
 import type { NotificationCategory } from "@/src/interfaces/admin/notifications/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const DEFAULT_SORT_BY = "created_at";
 const DEFAULT_SORT_ORDER = "desc";
 
 const NotificationsTable = () => {
+  const resetNotificationQuery = useManageNotificationQueryStore((state) => state.resetNotificationQuery);
+  useResetOnUnmount(resetNotificationQuery);
   const { notificationQuery, setNotificationQuery } =
     useManageNotificationQueryStore();
 
-  const { data, isLoading } = useAdminNotificationsQuery(notificationQuery);
+  const { data, isLoading, isPlaceholderData } = useAdminNotificationsQuery(notificationQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -98,7 +101,7 @@ const NotificationsTable = () => {
         rowId="id"
         pagination={pagination}
         onPageChange={(page) => setNotificationQuery({ page })}
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
       />
     </div>
   );

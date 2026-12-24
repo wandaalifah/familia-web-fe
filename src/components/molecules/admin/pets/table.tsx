@@ -19,6 +19,7 @@ import {
   useCreatePetMutation,
   useUpdatePetMutation,
 } from "@/src/services/mutation/admin/pets/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
   | { type: "closed" }
@@ -30,12 +31,14 @@ const CLOSED: ModalState = { type: "closed" };
 
 const PetTable = () => {
   const router = useRouter();
+  const resetPetQuery = useManagePetQueryStore((state) => state.resetPetQuery);
+  useResetOnUnmount(resetPetQuery);
   const { petQuery, setPetQuery } = useManagePetQueryStore();
   const [modal, setModal] = useState<ModalState>(CLOSED);
   // Empty search lists the first 10 owners; typing narrows via the API.
   const [ownerSearch, setOwnerSearch] = useState("");
 
-  const { data, isLoading } = usePetListQuery(petQuery);
+  const { data, isLoading, isPlaceholderData } = usePetListQuery(petQuery);
   const rows = data?.items ?? [];
   const pagination = data?.pagination ?? undefined;
 
@@ -135,7 +138,7 @@ const PetTable = () => {
         columns={columns}
         data={rows}
         rowId="id"
-        isLoading={isLoading}
+        isLoading={isLoading || isPlaceholderData}
         pagination={pagination ?? undefined}
         onPageChange={(page) => setPetQuery({ page })}
       />

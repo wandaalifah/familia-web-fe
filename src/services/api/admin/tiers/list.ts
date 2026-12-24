@@ -22,7 +22,6 @@ export const apiGetTierList = async (query: IGetListTierQuery) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -35,7 +34,6 @@ export const apiGetTierDetail = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -49,7 +47,6 @@ export const apiCreateTier = async (body: ICreateTierRequest) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -63,7 +60,6 @@ export const apiUpdateTier = async (id: string, body: IUpdateTierRequest) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
@@ -76,7 +72,6 @@ export const apiDeleteTier = async (id: string) => {
 
     return response.data;
   } catch (error) {
-    console.log(error);
     return handleAxiosError(error);
   }
 };
