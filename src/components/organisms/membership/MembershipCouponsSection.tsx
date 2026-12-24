@@ -8,6 +8,8 @@ import { useRedeemCouponMutation } from "@/src/services/mutation/user/coupons";
 import CouponCard from "@/src/components/molecules/membership/CouponCard";
 import RedeemCouponModal from "@/src/components/molecules/membership/RedeemCouponModal";
 import PagerControls from "@/src/components/molecules/membership/PagerControls";
+import StampCard from "@/src/components/molecules/membership/StampCard";
+import { useMyStampsQuery } from "@/src/services/query/user/grooming-stamps";
 
 const COUPONS_PAGE_SIZE = 12;
 
@@ -21,6 +23,8 @@ const MembershipCouponsSection = () => {
     limit: COUPONS_PAGE_SIZE,
   });
   const redeem = useRedeemCouponMutation();
+  // A failure here must not hide the coupons, so it only shows its own message
+  const stamps = useMyStampsQuery();
 
   const balance = points?.points ?? 0;
   const coupons = data?.items ?? [];
@@ -49,6 +53,14 @@ const MembershipCouponsSection = () => {
           </span>
         </div>
       </div>
+
+      {stamps.isLoading && <p className="text-xs text-slate-500">Memuat kartu stamp…</p>}
+      {stamps.isError && (
+        <p role="alert" className="text-xs text-red-700">
+          Gagal memuat kartu stamp. Silakan coba lagi.
+        </p>
+      )}
+      {stamps.data?.window && <StampCard progress={stamps.data} />}
 
       {isLoading && <p className="text-xs text-slate-500">Memuat kupon…</p>}
       {isError && (
