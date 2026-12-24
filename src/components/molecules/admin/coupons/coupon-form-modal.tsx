@@ -26,6 +26,8 @@ const couponFormSchema = yup.object({
     .integer("Points cost must be a whole number")
     .min(0, "Points cost cannot be negative")
     .required("Points cost is required"),
+  // Only active coupons are shown to customers and can be redeemed
+  is_active: yup.boolean().required(),
 });
 
 export type CouponFormValues = yup.InferType<typeof couponFormSchema>;
@@ -34,6 +36,7 @@ const EMPTY_VALUES: CouponFormValues = {
   title: "",
   description: "",
   points_cost: 0,
+  is_active: true,
 };
 
 interface CouponFormModalProps {
@@ -181,6 +184,25 @@ const CouponFormModal = ({
                 {...register("points_cost")}
               />
             </Field>
+
+            <label
+              htmlFor="is_active"
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-3"
+            >
+              <input
+                id="is_active"
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 cursor-pointer accent-[#1A1A1A]"
+                {...register("is_active")}
+              />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium text-[#374151]">Active</span>
+                <span className="text-xs text-[#6B7280]">
+                  Customers can see and redeem this coupon. Turn it off to hide it without
+                  deleting it; coupons that were redeemed can never be deleted.
+                </span>
+              </span>
+            </label>
           </div>
 
           <DialogFooter className="mx-0 mb-0 mt-2 gap-2 rounded-b-xl px-6 py-4 sm:gap-2">

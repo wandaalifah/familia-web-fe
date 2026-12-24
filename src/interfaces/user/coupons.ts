@@ -16,10 +16,33 @@ export interface IUserCoupon {
   points_short: number;
 }
 
+/** ACTIVE = redeemed, still to be shown at the cashier. USED = marked as used by the cashier. */
+export type RedemptionStatus = "ACTIVE" | "USED";
+
+export interface IGetUserRedemptionsQuery {
+  page: number;
+  limit: number;
+  status?: RedemptionStatus;
+}
+
+/** GET /user/redemptions item: a coupon the member redeemed ("kupon saya"). */
+export interface IUserRedemption {
+  id: string;
+  /** What the cashier asks for. */
+  code: string;
+  status: RedemptionStatus;
+  points_spent: number;
+  created_at: string;
+  used_at: string | null;
+  coupon: { id: string; title: string; description: string | null };
+}
+
 /** POST /user/coupons/:id/redeem */
 export interface IRedeemCouponResponse {
   redemption: {
     id: string;
+    code: string;
+    status: RedemptionStatus;
     points_spent: number;
     created_at: string;
     couponId: string;

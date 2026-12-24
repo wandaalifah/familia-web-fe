@@ -9,11 +9,25 @@ import TableFilter, { FilterConfig } from "../../global/table-filter";
 import TableExport from "../../global/table-export";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import { getColumnsRedemptionHistory } from "./column-redemption";
+import CashierLookup from "./cashier-lookup";
+import MarkUsedModal from "./mark-used-modal";
+import { IRedemption, RedemptionStatus } from "@/src/interfaces/admin/coupons/list";
+import { useUseRedemptionMutation } from "@/src/services/mutation/admin/coupons/list";
 import { useManageRedemptionQueryStore } from "@/src/store/admin/coupons/query";
 import { useRedemptionListQuery } from "@/src/services/query/admin/coupons/list";
 import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const REDEMPTION_FILTER_CONFIG: FilterConfig[] = [
+  {
+    key: "status",
+    label: "Status",
+    type: "select",
+    options: [
+      { label: "All Status", value: "ALL" },
+      { label: "Active", value: "ACTIVE" },
+      { label: "Used", value: "USED" },
+    ],
+  },
   { key: "dateRange", label: "Redemption Date", type: "date-range" },
 ];
 
@@ -23,6 +37,9 @@ const RedemptionHistoryTab = () => {
   const { redemptionQuery, setRedemptionQuery } = useManageRedemptionQueryStore();
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<Record<string, string>>({});
+  // The voucher the cashier is about to mark as used (from the lookup or from a table row)
+  const [markTarget, setMarkTarget] = useState<IRedemption | null>(null);
+  const useRedemption = useUseRedemptionMutation();
 
   const { data, isLoading, isPlaceholderData } = useRedemptionListQuery(redemptionQuery);
   const rows = useMemo(() => data?.items ?? [], [data]);
@@ -38,7 +55,8 @@ const RedemptionHistoryTab = () => {
         const customerName = `${row.users.first_name} ${row.users.last_name}`.toLowerCase();
         if (
           !customerName.includes(query) &&
-          !row.coupon.title.toLowerCase().includes(query)
+          !row.coupon.title.toLowerCase().includes(query) &&
+          !(row.code ?? "").toLowerCase().includes(query)
         ) {
           return false;
         }
@@ -74,16 +92,44 @@ const RedemptionHistoryTab = () => {
         { header: "Customer Phone", accessor: (row) => row.users.phone },
         { header: "Coupon Redeemed", accessor: (row) => row.coupon.title },
         { header: "Points Spent", accessor: (row) => row.points_spent },
+        { header: "Code", accessor: (row) => row.code ?? "" },
+        { header: "Status", accessor: (row) => row.status },
+        { header: "Used At", accessor: (row) => row.used_at ?? "" },
       ],
       `vet-clinic-redemptions-${dateStamp()}`,
       format,
     );
   };
 
-  const columns = useMemo(() => getColumnsRedemptionHistory(), []);
+  const columns = useMemo(
+    () => getColumnsRedemptionHistory({ onMarkUsed: setMarkTarget }),
+    [],
+  );
+
+  const handleApplyFilter = (values: Record<string, string>) => {
+    const { status, ...dates } = values;
+    setDateFilter(dates);
+    setRedemptionQuery({
+      status: status && status !== "ALL" ? (status as RedemptionStatus) : undefined,
+      page: 1,
+    });
+  };
+
+  const handleResetFilter = () => {
+    setDateFilter({});
+    setRedemptionQuery({ status: undefined, page: 1 });
+  };
+
+  const handleConfirmMarkUsed = () => {
+    if (!markTarget) return;
+    // Success and failure toasts come from the mutation; either way the dialog closes
+    useRedemption.mutate(markTarget.id, { onSettled: () => setMarkTarget(null) });
+  };
 
   return (
     <div className="flex flex-col gap-4">
+      <CashierLookup onMarkUsed={setMarkTarget} />
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xl">
           <Search
@@ -93,7 +139,7 @@ const RedemptionHistoryTab = () => {
           <BaseInput
             type="search"
             aria-label="Search redemption history"
-            placeholder="Search by customer or coupon…"
+            placeholder="Search by customer, coupon or code…"
             onChange={(e) => debouncedSearch(e.target.value)}
             className="h-12 rounded-lg border border-[#E5E7EB] bg-white pl-10 text-sm text-[#1A1A1A] shadow-sm placeholder:text-[#9CA3AF] focus-visible:border-[#1A1A1A] focus-visible:ring-[#d6c3a5]/50"
           />
@@ -101,9 +147,9 @@ const RedemptionHistoryTab = () => {
         <div className="flex shrink-0 justify-end gap-2.5">
           <TableFilter
             configs={REDEMPTION_FILTER_CONFIG}
-            values={dateFilter}
-            onApply={setDateFilter}
-            onReset={() => setDateFilter({})}
+            values={{ ...dateFilter, status: redemptionQuery.status ?? "ALL" }}
+            onApply={handleApplyFilter}
+            onReset={handleResetFilter}
           />
           <TableExport onExport={handleExport} />
         </div>
@@ -117,6 +163,15 @@ const RedemptionHistoryTab = () => {
         isLoading={isLoading || isPlaceholderData}
         pagination={data?.pagination ?? undefined}
         onPageChange={(page) => setRedemptionQuery({ page })}
+      />
+
+      <MarkUsedModal
+        redemption={markTarget}
+        isPending={useRedemption.isPending}
+        onConfirm={handleConfirmMarkUsed}
+        onOpenChange={(open) => {
+          if (!open) setMarkTarget(null);
+        }}
       />
     </div>
   );

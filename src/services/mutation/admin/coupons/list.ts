@@ -6,9 +6,15 @@ import {
   apiDeleteCoupon,
   apiRedeemCoupon,
   apiUpdateCoupon,
+  apiUseRedemption,
 } from "../../../api/admin/coupons/list";
-import { COUPON_LIST_KEY, REDEMPTION_LIST_KEY } from "../../../query/admin/coupons/list";
+import {
+  COUPON_LIST_KEY,
+  REDEMPTION_CODE_KEY,
+  REDEMPTION_LIST_KEY,
+} from "../../../query/admin/coupons/list";
 import { isApiError } from "@/src/utils/common/server-action";
+import { readServerMessage } from "@/src/utils/common/api-error";
 
 const useInvalidateCoupons = () => {
   const queryClient = useQueryClient();
@@ -23,6 +29,7 @@ export const useCreateCouponMutation = () => {
       title: string;
       description?: string;
       points_cost: number;
+      is_active?: boolean;
     }) => {
       const response = await apiCreateCoupon(body);
       if (isApiError(response)) {
@@ -40,7 +47,12 @@ export const useUpdateCouponMutation = () => {
     meta: { successMessage: "Coupon updated." },
     mutationFn: async (vars: {
       id: string;
-      body: Partial<{ title: string; description: string; points_cost: number }>;
+      body: Partial<{
+        title: string;
+        description: string;
+        points_cost: number;
+        is_active: boolean;
+      }>;
     }) => {
       const response = await apiUpdateCoupon(vars.id, vars.body);
       if (isApiError(response)) {
@@ -72,7 +84,11 @@ export const useDeleteCouponMutation = () => {
 export const useRedeemCouponMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    meta: { successMessage: "Coupon redeemed for member." },
+    meta: {
+      // The cashier reads the code to the customer, so it goes in the confirmation
+      successMessage: (result: { redemption: { code: string } } | undefined) =>
+        result ? `Coupon redeemed for member. Code: ${result.redemption.code}` : "Coupon redeemed for member.",
+    },
     mutationFn: async (vars: { id: string; userId: string }) => {
       const response = await apiRedeemCoupon(vars.id, { userId: vars.userId });
       if (isApiError(response)) {
@@ -85,5 +101,26 @@ export const useRedeemCouponMutation = () => {
       queryClient.invalidateQueries({ queryKey: [COUPON_LIST_KEY] });
       queryClient.invalidateQueries({ queryKey: [REDEMPTION_LIST_KEY] });
     },
+  });
+};
+
+// Used at the cashier. The refetch shows the voucher as USED in the history and in the lookup.
+export const useUseRedemptionMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { successMessage: "Coupon marked as used." },
+    mutationFn: async (id: string) => {
+      const response = await apiUseRedemption(id);
+      if (isApiError(response)) {
+        // "Coupon has already been used" is the reason that matters to the cashier
+        throw new Error(readServerMessage(response.error?.data, response.error?.message));
+      }
+      return response.data;
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [REDEMPTION_LIST_KEY] }),
+        queryClient.invalidateQueries({ queryKey: [REDEMPTION_CODE_KEY] }),
+      ]),
   });
 };
