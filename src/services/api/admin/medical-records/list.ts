@@ -4,6 +4,7 @@ import { IGlobalResponseDto } from "@/src/interfaces/global/pagination/response"
 import {
   IGetListMedicalRecordQuery,
   IGetUpcomingDuesQuery,
+  IGroomingDetailInput,
   IMedicalRecord,
   MedicalRecordType,
 } from "@/src/interfaces/admin/medical-records/list";
@@ -80,6 +81,8 @@ export interface ICreateMedicalRecordBody {
   medical_staff_name?: string;
   /** Grants EARNED points to the pet owner in the same transaction; create-only. */
   award_points?: number;
+  /** Grooming report; only for GROOMING records. On update it replaces the stored report. */
+  grooming?: IGroomingDetailInput;
 }
 
 export type IUpdateMedicalRecordBody = Partial<

@@ -41,6 +41,46 @@ export interface MedicalRecordPet {
   users: MedicalRecordPetOwner;
 }
 
+/** The grooming report as the admin endpoints send it back (`grooming_detail`). */
+export interface IGroomingDetail {
+  groomer_name: string;
+  /** Overall grade, 1 to 5 (5 is best). */
+  grade: number;
+  /** The pet's mood during grooming, 1 to 5 (5 is best). */
+  mood: number;
+  ears: string[];
+  coat: string[];
+  eyes: string[];
+  nails: string[];
+  nails_other: string | null;
+  teeth: string[];
+  treatments: string[];
+  treatment_other: string | null;
+  recommended_interval_weeks: number | null;
+}
+
+/**
+ * What the admin sends as `grooming`. It is always a complete report: on update it replaces the
+ * stored one, so a field that is left out goes back to its default.
+ */
+export interface IGroomingDetailInput {
+  groomer_name: string;
+  grade: number;
+  mood: number;
+  ears: string[];
+  coat: string[];
+  eyes: string[];
+  nails: string[];
+  /** Required with OTHER in `nails`, and only allowed with it. */
+  nails_other?: string | null;
+  teeth: string[];
+  treatments: string[];
+  /** Required with OTHER in `treatments`, and only allowed with it. */
+  treatment_other?: string | null;
+  /** 1 to 52. */
+  recommended_interval_weeks?: number | null;
+}
+
 export interface IMedicalRecord {
   id: string;
   petId: string;
@@ -74,6 +114,8 @@ export interface IMedicalRecord {
   doctor_name: string | null;
   /** Staff / in-charge vet who entered the record (initials column). */
   medical_staff_name: string | null;
+  /** The grooming report; null for other types and for older grooming records without one. */
+  grooming_detail?: IGroomingDetail | null;
   pet: MedicalRecordPet;
   created_at: Date | string;
   updated_at: Date | string;
