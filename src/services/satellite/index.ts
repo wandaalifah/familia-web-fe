@@ -156,11 +156,14 @@ api.interceptors.response.use(
       throw new Error(REFRESH_UNAVAILABLE_MESSAGE[scope]);
     }
 
-    if (res.status !== true) {
+    if (!res?.access_token || !res?.refresh_token) {
       throw await endSession();
     }
 
-    await setSession(res.data.token, scope);
+    await setSession(
+      { accessToken: res.access_token, refreshToken: res.refresh_token },
+      scope,
+    );
     // retry the request with flag to prevent infinite loop
     return api.request({ ...error.config, _hasRefreshed: true });
   },

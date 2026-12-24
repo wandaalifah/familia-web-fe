@@ -4,7 +4,7 @@ import { IGlobalResponseDto } from "@/src/interfaces/global/pagination/response"
 import { api } from "../../satellite";
 import type { SessionScope } from "@/src/interfaces/global/session-scope";
 import { handleAxiosError } from "@/src/utils/common/axios";
-import { ILoginUserRequest, ILoginUserResponse, ITokenResponse, IUpdatePasswordRequest, IUpdatePasswordResponse } from "@/src/interfaces/user/login";
+import { ILoginUserRequest, ILoginUserResponse, IUpdatePasswordRequest, IUpdatePasswordResponse } from "@/src/interfaces/user/login";
 
 export const apiUpdatePassword = async (
   body: IUpdatePasswordRequest,
@@ -60,11 +60,10 @@ export const apiRefreshToken = async (
   scope: SessionScope,
 ) => {
   try {
-    const response = await api.post<
-      IGlobalResponseDto<{ token: ITokenResponse }>
-    >(
+    // The backend answers this endpoint without the usual { status, data } envelope
+    const response = await api.post<ILoginUserResponse>(
       "/auth/refresh-token",
-      { token: refreshToken },
+      { refresh_token: refreshToken },
       { sessionScope: scope },
     );
 
