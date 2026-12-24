@@ -11,12 +11,15 @@ import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import { getColumnsRedemptionHistory } from "./column-redemption";
 import { useManageRedemptionQueryStore } from "@/src/store/admin/coupons/query";
 import { useRedemptionListQuery } from "@/src/services/query/admin/coupons/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const REDEMPTION_FILTER_CONFIG: FilterConfig[] = [
   { key: "dateRange", label: "Redemption Date", type: "date-range" },
 ];
 
 const RedemptionHistoryTab = () => {
+  const resetRedemptionQuery = useManageRedemptionQueryStore((state) => state.resetRedemptionQuery);
+  useResetOnUnmount(resetRedemptionQuery);
   const { redemptionQuery, setRedemptionQuery } = useManageRedemptionQueryStore();
   const [search, setSearch] = useState("");
   const [dateFilter, setDateFilter] = useState<Record<string, string>>({});

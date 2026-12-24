@@ -20,11 +20,14 @@ import {
   usePointHistoryQuery,
 } from "@/src/services/query/admin/points/list";
 import { useAdjustPointsMutation } from "@/src/services/mutation/admin/points/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 const DEFAULT_SORT_BY: SortableField = "created_at";
 const DEFAULT_SORT_ORDER: SortOrder = "desc";
 
 const PointsTable = () => {
+  const resetPointQuery = useManagePointQueryStore((state) => state.resetPointQuery);
+  useResetOnUnmount(resetPointQuery);
   const { pointQuery, setPointQuery } = useManagePointQueryStore();
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");

@@ -15,6 +15,7 @@ import {
   useDeleteTierMutation,
   useUpdateTierMutation,
 } from "@/src/services/mutation/admin/tiers/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
   | { type: "closed" }
@@ -25,6 +26,8 @@ type ModalState =
 const CLOSED: ModalState = { type: "closed" };
 
 const TiersTable = () => {
+  const resetTierQuery = useManageTierQueryStore((state) => state.resetTierQuery);
+  useResetOnUnmount(resetTierQuery);
   const { tierQuery, setTierQuery } = useManageTierQueryStore();
   const { data, isLoading, isFetching } = useTierListQuery(tierQuery);
   const createTier = useCreateTierMutation();

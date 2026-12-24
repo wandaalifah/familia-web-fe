@@ -21,6 +21,7 @@ import {
   useRedeemCouponMutation,
   useUpdateCouponMutation,
 } from "@/src/services/mutation/admin/coupons/list";
+import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 // The points-cost range filter below has no server-side query param in the
 // API contract (GET /admin/reward/list only supports sort/search) — it is
@@ -39,6 +40,8 @@ type ModalState =
 const CLOSED: ModalState = { type: "closed" };
 
 const CouponCatalogTab = () => {
+  const resetCouponQuery = useManageCouponQueryStore((state) => state.resetCouponQuery);
+  useResetOnUnmount(resetCouponQuery);
   const { couponQuery, setCouponQuery } = useManageCouponQueryStore();
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [modal, setModal] = useState<ModalState>(CLOSED);
