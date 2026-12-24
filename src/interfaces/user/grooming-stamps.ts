@@ -11,6 +11,8 @@ export interface IStampItem {
 /** The free grooming voucher; it never expires. */
 export interface IStampReward {
   redemption_id: string;
+  /** The membership year (1 = first) the voucher was earned in. */
+  cycle: number;
   /** Shown to the cashier. */
   code: string | null;
   status: StampRewardStatus;
@@ -25,10 +27,14 @@ export interface IStampProgress {
   /** Valid stamps, never above `target`. */
   count: number;
   remaining: number;
-  /** The first membership year; null when the customer has no membership. */
-  window: { start: string; end: string; is_open: boolean } | null;
-  /** Null until the last stamp is in. */
+  /** The running membership year (1 = first); null when the customer has no membership. */
+  cycle: number | null;
+  /** This year's card; `end` is where next year's card starts. Null without a membership. */
+  window: { start: string; end: string } | null;
+  /** Null until this year's last stamp is in. */
   reward: IStampReward | null;
+  /** Free groomings from earlier years that are still unused, newest first. */
+  unused_rewards: IStampReward[];
   /** Every valid stamp, which can be more than `target`. */
   stamps: IStampItem[];
 }

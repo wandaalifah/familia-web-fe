@@ -18,7 +18,7 @@ export interface IAdminStampProgress extends Omit<IStampProgress, "stamps"> {
 /** POST /admin/grooming-stamps */
 export interface ICreateManualStampRequest {
   userId: string;
-  /** ISO date-time; defaults to now and must be inside the first membership year. */
+  /** ISO date-time; defaults to now and must not be before the membership started. */
   earned_at?: string;
   /** Why it was added; required. */
   note: string;

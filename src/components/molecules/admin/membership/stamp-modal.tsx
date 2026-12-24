@@ -147,9 +147,9 @@ const StampModal = ({ open, userId, memberName, onOpenChange }: StampModalProps)
                     {data.count}/{data.target}
                   </p>
                   <p className="text-xs text-[#6B7280]">
-                    {data.window?.is_open
-                      ? `Counts until ${formatShortDate(lastValidDay(data.window.end))}`
-                      : "First-year period has ended"}
+                    {data.window
+                      ? `Membership year ${data.cycle}, until ${formatShortDate(lastValidDay(data.window.end))}`
+                      : "No membership"}
                   </p>
                 </div>
                 {reward ? (
