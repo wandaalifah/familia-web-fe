@@ -83,11 +83,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The UI is designed on light surfaces; a dark OS theme made inherited text near-white on white cards. */
+:root {
+  color-scheme: light;
 }
 
 body {
