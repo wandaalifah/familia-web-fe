@@ -6,6 +6,7 @@ import {
   IGetUpcomingDuesQuery,
   IGroomingDetailInput,
   IMedicalRecord,
+  IUpcomingDue,
   MedicalRecordType,
 } from "@/src/interfaces/admin/medical-records/list";
 import { api } from "../../../satellite";
@@ -28,7 +29,7 @@ export const apiGetMedicalRecordList = async (
 
 export const apiGetUpcomingDues = async (query: IGetUpcomingDuesQuery) => {
   try {
-    const response = await api.get<IGlobalResponseDto<IMedicalRecord[]>>(
+    const response = await api.get<IGlobalResponseDto<IUpcomingDue[]>>(
       "/admin/medical-history/upcoming-dues",
       { params: query },
     );
@@ -89,7 +90,9 @@ export type IUpdateMedicalRecordBody = Partial<
   Omit<ICreateMedicalRecordBody, "award_points">
 >;
 
-export const apiCreateMedicalRecord = async (body: ICreateMedicalRecordBody) => {
+export const apiCreateMedicalRecord = async (
+  body: ICreateMedicalRecordBody,
+) => {
   try {
     const response = await api.post<IGlobalResponseDto<IMedicalRecord>>(
       "/admin/medical-history/create",

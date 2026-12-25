@@ -24,8 +24,8 @@ export const useRedeemCouponMutation = () => {
 
   return useMutation({
     meta: { successMessage: "Berhasil menukarkan kupon!" },
-    mutationFn: async (couponId: string) => {
-      const response = await apiRedeemCoupon(couponId);
+    mutationFn: async ({ couponId, idempotencyKey }: { couponId: string; idempotencyKey: string }) => {
+      const response = await apiRedeemCoupon(couponId, idempotencyKey);
 
       if (isApiError(response)) {
         // The generic `error` field is only "Bad Request"; the real reason is in `message`
