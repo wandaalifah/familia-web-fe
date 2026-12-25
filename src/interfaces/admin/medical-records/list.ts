@@ -1,14 +1,11 @@
 export type MedicalRecordType =
-  | "VACCINE"
-  | "DEWORMING"
-  | "GROOMING"
-  | "RAWAT_INAP"
-  | "RAWAT_JALAN";
+  "VACCINE" | "DEWORMING" | "GROOMING" | "RAWAT_INAP" | "RAWAT_JALAN";
 
 export interface IGetListMedicalRecordQuery {
   page: number;
   limit: number;
-  sort_by?: "created_at" | "administered_at" | "title" | "type" | "next_due_date";
+  sort_by?:
+    "created_at" | "administered_at" | "title" | "type" | "next_due_date";
   sort_order?: "asc" | "desc";
   search_by?: "title" | "diagnosis" | "vaccine_name" | "doctor_name" | "pet";
   search?: string;
@@ -79,6 +76,18 @@ export interface IGroomingDetailInput {
   treatment_other?: string | null;
   /** 1 to 52. */
   recommended_interval_weeks?: number | null;
+}
+
+export type DueReminderStatus = "SENT" | "SCHEDULED" | "MISSED" | "NOT_SENT";
+
+export interface IDueReminder {
+  status: DueReminderStatus;
+  notify_from: string | null;
+  reason: "SUPERSEDED" | "STILL_ADMITTED" | null;
+}
+
+export interface IUpcomingDue extends IMedicalRecord {
+  reminder: IDueReminder;
 }
 
 export interface IMedicalRecord {
