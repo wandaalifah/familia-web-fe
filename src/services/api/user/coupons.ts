@@ -25,10 +25,13 @@ export const apiGetUserCoupons = async (query: IGetUserCouponsQuery) => {
 };
 
 // Spends the member's own points; the price is decided by the server
-export const apiRedeemCoupon = async (couponId: string) => {
+// The key makes a repeat (double click, retry) return the same voucher instead of spending twice
+export const apiRedeemCoupon = async (couponId: string, idempotencyKey: string) => {
   try {
     const response = await api.post<IGlobalResponseDto<IRedeemCouponResponse>>(
       `/user/coupons/${encodeURIComponent(couponId)}/redeem`,
+      undefined,
+      { headers: { "Idempotency-Key": idempotencyKey } },
     );
 
     return response.data;
