@@ -7,6 +7,7 @@ import {
   type Control,
   type FieldErrors,
   type UseFormRegister,
+  type UseFormSetValue,
 } from "react-hook-form";
 import { ChevronDown, Info, Trash2, TriangleAlert } from "lucide-react";
 import { BaseInput } from "@/src/components/atoms/input";
@@ -15,6 +16,7 @@ import ClinicalFields, {
   VitalsFields,
   type RecordFieldRegister,
 } from "./clinical-fields";
+import GroomingReportFields from "./grooming-report-fields";
 import SearchableSelect from "../../global/searchable-select";
 import { useVaccineCatalogQuery } from "@/src/services/query/admin/medical-records/vaccines";
 import { useMedicalRecordPetOptionsQuery } from "@/src/services/query/admin/medical-records/pet-options";
@@ -47,6 +49,9 @@ interface RecordFormSectionProps {
   index: number;
   control: Control<MedicalRecordsFormValues>;
   register: UseFormRegister<MedicalRecordsFormValues>;
+  setValue: UseFormSetValue<MedicalRecordsFormValues>;
+  /** The record already has a stored grooming report (edit mode). */
+  hasStoredReport?: boolean;
   errors: FieldErrors<MedicalRecordFormValues> | undefined;
   isEdit: boolean;
   /** Display-only patient info for edit mode, where the patient can't be changed. */
@@ -70,6 +75,8 @@ const RecordFormSection = ({
   index,
   control,
   register,
+  setValue,
+  hasStoredReport = false,
   errors = {},
   isEdit,
   selectedPet,
@@ -89,6 +96,7 @@ const RecordFormSection = ({
   const selectedVaccine = useWatch({ control, name: field("vaccine_name") });
   const administeredAt = useWatch({ control, name: field("administered_at") });
   const doseNumber = useWatch({ control, name: field("dose_number") });
+  const groomingEnabled = useWatch({ control, name: field("grooming") })?.enabled ?? false;
   const isClinicalType =
     selectedType === "RAWAT_JALAN" || selectedType === "RAWAT_INAP";
 
@@ -299,20 +307,32 @@ const RecordFormSection = ({
         </div>
 
         {selectedType === "GROOMING" && (
-          <div className="grid gap-1.5">
-            <label
-              htmlFor={`${idPrefix}-groomer_name`}
-              className="text-sm font-medium text-[#374151]"
-            >
-              Groomer
-            </label>
-            <BaseInput
-              id={`${idPrefix}-groomer_name`}
-              placeholder="e.g., Rina"
-              className={inputClass(!!errors.medical_staff_name)}
-              {...register(field("medical_staff_name"))}
+          <>
+            {!groomingEnabled && (
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor={`${idPrefix}-groomer_name`}
+                  className="text-sm font-medium text-[#374151]"
+                >
+                  Groomer
+                </label>
+                <BaseInput
+                  id={`${idPrefix}-groomer_name`}
+                  placeholder="e.g., Rina"
+                  className={inputClass(!!errors.medical_staff_name)}
+                  {...register(field("medical_staff_name"))}
+                />
+              </div>
+            )}
+            <GroomingReportFields
+              index={index}
+              idPrefix={idPrefix}
+              control={control}
+              setValue={setValue}
+              errors={errors.grooming as FieldErrors<Record<string, unknown>> | undefined}
+              hasStoredReport={hasStoredReport}
             />
-          </div>
+          </>
         )}
 
         {selectedType === "VACCINE" && (

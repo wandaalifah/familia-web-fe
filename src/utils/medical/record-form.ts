@@ -1,6 +1,11 @@
 import * as yup from "yup";
 import { MedicalRecordType } from "@/src/interfaces/admin/medical-records/list";
 import { nowDateTimeLocal } from "./datetime";
+import {
+  getEmptyGroomingValues,
+  groomingFormSchema,
+  type GroomingFormValues,
+} from "./grooming-form";
 
 interface NumberLimits {
   moreThan?: number;
@@ -92,6 +97,15 @@ export const medicalRecordSchema = yup.object({
   prescription: yup.string().trim().optional().default(""),
   notes: yup.string().trim().optional().default(""),
   discharge_notes: yup.string().trim().optional().default(""),
+  // Only validated for GROOMING records; the other types carry an unused empty report
+  grooming: yup
+    .mixed<GroomingFormValues>()
+    .when("type", {
+      is: "GROOMING",
+      // yup cannot infer the nested shape through .when(); GroomingFormValues is the source of truth
+      then: () => groomingFormSchema as unknown as yup.MixedSchema<GroomingFormValues>,
+    })
+    .default(() => getEmptyGroomingValues()),
   award_points: yup
     .number()
     .transform((v, orig) => (orig === "" ? 0 : v))
@@ -144,4 +158,5 @@ export const getEmptyRecordValues = (): MedicalRecordFormValues => ({
   notes: "",
   discharge_notes: "",
   award_points: 0,
+  grooming: getEmptyGroomingValues(),
 });

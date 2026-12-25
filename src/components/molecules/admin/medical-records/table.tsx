@@ -21,6 +21,7 @@ import {
 import { ICreateMedicalRecordBody } from "@/src/services/api/admin/medical-records/list";
 import { exportData, dateStamp, ExportFormat } from "@/src/utils/export-data";
 import { localInputToIso, toDateTimeLocalInput } from "@/src/utils/medical/datetime";
+import { buildRecordGrooming, groomingToFormValues } from "@/src/utils/medical/grooming-form";
 import { useResetOnUnmount } from "@/src/utils/common/use-reset-on-unmount";
 
 type ModalState =
@@ -87,9 +88,10 @@ const MedicalRecordTable = () => {
       values.type === "RAWAT_INAP" && values.discharged_at
         ? toIsoDateTime(values.discharged_at)
         : undefined,
-    // Only a manual follow-up date (RAWAT_JALAN); other types are derived/blocked server-side
+    // A manual follow-up date (RAWAT_JALAN) or the next grooming visit; other types are derived server-side
     next_due_date:
-      values.type === "RAWAT_JALAN" && values.next_due_date
+      (values.type === "RAWAT_JALAN" || values.type === "GROOMING") &&
+      values.next_due_date
         ? toIsoDateTime(values.next_due_date)
         : undefined,
     notes: values.notes || undefined,
@@ -97,7 +99,12 @@ const MedicalRecordTable = () => {
     discharge_notes:
       values.type === "RAWAT_INAP" ? values.discharge_notes || undefined : undefined,
     doctor_name: values.doctor_name || undefined,
-    medical_staff_name: values.medical_staff_name || undefined,
+    // The groomer of a report doubles as the staff name shown in the records table
+    medical_staff_name:
+      buildRecordGrooming(values.type, values.grooming)?.groomer_name ||
+      values.medical_staff_name ||
+      undefined,
+    grooming: buildRecordGrooming(values.type, values.grooming),
     award_points: values.award_points || undefined,
   });
 
@@ -212,6 +219,10 @@ const MedicalRecordTable = () => {
             notes: selected.notes ?? "",
             discharge_notes: selected.discharge_notes ?? "",
             award_points: 0,
+            grooming: groomingToFormValues(
+              selected.grooming_detail,
+              selected.medical_staff_name ?? "",
+            ),
           }
         }
         onSubmit={handleUpdate}
