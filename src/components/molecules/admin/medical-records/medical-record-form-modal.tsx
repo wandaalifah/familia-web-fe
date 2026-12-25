@@ -76,6 +76,7 @@ const MedicalRecordFormModal = ({
     reset,
     setFocus,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<MedicalRecordsFormValues>({
     resolver: yupResolver(medicalRecordsFormSchema),
@@ -251,6 +252,8 @@ const MedicalRecordFormModal = ({
                 index={index}
                 control={control}
                 register={register}
+                setValue={setValue}
+                hasStoredReport={isEdit && Boolean(initialValues?.grooming.enabled)}
                 errors={errors.records?.[index]}
                 isEdit={isEdit}
                 selectedPet={selectedPet}
