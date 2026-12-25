@@ -102,10 +102,12 @@ export const medicalRecordSchema = yup.object({
     .mixed<GroomingFormValues>()
     .when("type", {
       is: "GROOMING",
+      // yup cannot infer the nested shape through .when(); GroomingFormValues is the source of truth
       then: () => groomingFormSchema as unknown as yup.MixedSchema<GroomingFormValues>,
     })
     .default(() => getEmptyGroomingValues()),
-  award_points: yup    .number()
+  award_points: yup
+    .number()
     .transform((v, orig) => (orig === "" ? 0 : v))
     .min(0, "Points cannot be negative")
     .default(0),

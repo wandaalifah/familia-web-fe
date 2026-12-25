@@ -46,6 +46,16 @@ interface MedicalRecordFormModalProps {
 // Fields a server error can be shown on; anything else is shown on the record as a whole
 const RECORD_FIELDS = new Set<string>(Object.keys(getEmptyRecordValues()));
 
+// Element id suffix (after `record-N-`) of each grooming report input, for focusing on errors
+const GROOMING_FOCUS_IDS: Readonly<Record<string, string>> = {
+  groomer_name: "groomer_name",
+  grade: "grade",
+  mood: "mood",
+  nails_other: "nails_other",
+  treatment_other: "treatment_other",
+  recommended_interval_weeks: "interval",
+};
+
 const buildDefaultValues = (
   initialValues?: MedicalRecordFormValues,
 ): MedicalRecordsFormValues => ({
@@ -171,7 +181,12 @@ const MedicalRecordFormModal = ({
     const invalidIndexes = fields.flatMap((_, index) =>
       invalid.records?.[index] ? [index] : [],
     );
-    const firstField = Object.keys(invalid.records?.[invalidIndexes[0]] ?? {})[0];
+    const firstErrors = invalid.records?.[invalidIndexes[0]];
+    const firstKey = Object.keys(firstErrors ?? {})[0];
+    // The report's inputs have their own element ids; the `grooming` key itself has none
+    const groomingKey = Object.keys(firstErrors?.grooming ?? {})[0];
+    const firstField =
+      firstKey === "grooming" ? (GROOMING_FOCUS_IDS[groomingKey] ?? "groomer_name") : firstKey;
     revealSections(invalidIndexes, firstField);
   };
 

@@ -55,15 +55,24 @@ const GroomingReportFields = ({
   const enabled = report?.enabled ?? false;
   const weeks = report?.recommended_interval_weeks;
 
-  // The next visit follows from the interval, until the admin types a date of their own
+  // The next visit follows from the date and interval, until the admin types a date of their own.
+  // It only reacts when one of those two CHANGES: opening an old record must not touch its date,
+  // and clearing the date by hand must not bring the suggestion back.
+  const nextDueRef = useRef(nextDueDate);
+  nextDueRef.current = nextDueDate;
+  const previousInputs = useRef({ administeredAt, weeks });
   useEffect(() => {
+    const previous = previousInputs.current;
+    if (previous.administeredAt === administeredAt && previous.weeks === weeks)
+      return;
+    previousInputs.current = { administeredAt, weeks };
     if (!enabled) return;
+    const current = nextDueRef.current;
+    if (current && current !== lastAutoDate.current) return;
     const suggested = calculateGroomingNextDue(administeredAt, weeks);
-    const untouched = !nextDueDate || nextDueDate === lastAutoDate.current;
-    if (!untouched) return;
     lastAutoDate.current = suggested;
     setValue(`${base}.next_due_date`, suggested ?? "");
-  }, [enabled, administeredAt, weeks, nextDueDate, base, setValue]);
+  }, [enabled, administeredAt, weeks, base, setValue]);
 
   const set = <K extends keyof GroomingFormValues>(
     key: K,
@@ -105,6 +114,7 @@ const GroomingReportFields = ({
             <BaseInput
               id={`${idPrefix}-groomer_name`}
               placeholder="e.g., Rina"
+              aria-invalid={!!messageOf(errors, "groomer_name")}
               className={inputClass(!!messageOf(errors, "groomer_name"))}
               value={report.groomer_name}
               onChange={(event) => set("groomer_name", event.target.value)}
@@ -134,7 +144,9 @@ const GroomingReportFields = ({
           </div>
 
           {options.isLoading && (
-            <p className="text-xs text-[#6B7280]">Loading checklist…</p>
+            <p role="status" className="text-xs text-[#6B7280]">
+              Loading checklist…
+            </p>
           )}
           {options.isError && (
             <p role="alert" className="text-xs text-[#B91C1C]">
@@ -214,6 +226,9 @@ const GroomingReportFields = ({
               render={({ field }) => (
                 <BaseInput
                   id={`${idPrefix}-interval`}
+                  aria-invalid={
+                    !!messageOf(errors, "recommended_interval_weeks")
+                  }
                   type="number"
                   min={1}
                   max={52}
@@ -263,6 +278,7 @@ const OtherText = ({ id, label, value, error, onChange }: OtherTextProps) => (
     </label>
     <BaseInput
       id={id}
+      aria-invalid={!!error}
       className={inputClass(!!error)}
       value={value}
       onChange={(event) => onChange(event.target.value)}
