@@ -59,7 +59,9 @@ const GroomingReportFields = ({
   // It only reacts when one of those two CHANGES: opening an old record must not touch its date,
   // and clearing the date by hand must not bring the suggestion back.
   const nextDueRef = useRef(nextDueDate);
-  nextDueRef.current = nextDueDate;
+  useEffect(() => {
+    nextDueRef.current = nextDueDate;
+  }, [nextDueDate]);
   const previousInputs = useRef({ administeredAt, weeks });
   useEffect(() => {
     const previous = previousInputs.current;
