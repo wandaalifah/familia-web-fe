@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { IUserCoupon } from "@/src/interfaces/user/coupons";
 import { usePointsSummaryQuery } from "@/src/services/query/user/points";
 import { useUserCouponsQuery } from "@/src/services/query/user/coupons";
@@ -30,6 +30,9 @@ const MembershipCouponsSection = () => {
     limit: COUPONS_PAGE_SIZE,
   });
   const redeem = useRedeemCouponMutation();
+  // One key per coupon, kept until its redemption succeeds: a retry after an unclear failure
+  // (timeout, lost connection) sends the same key, so the server never makes a second voucher
+  const redeemKeys = useRef(new Map<string, string>());
 
   const balance = points?.points ?? 0;
   const coupons = data?.items ?? [];
@@ -38,10 +41,20 @@ const MembershipCouponsSection = () => {
     if (!selectedCoupon) return;
     // Success and failure toasts come from the mutation; either way the dialog closes.
     // On success the new coupon, with its code for the cashier, is shown under "Kupon Saya".
-    redeem.mutate(selectedCoupon.id, {
-      onSuccess: () => setTab("mine"),
-      onSettled: () => setSelectedCoupon(null),
-    });
+    const couponId = selectedCoupon.id;
+    const idempotencyKey = redeemKeys.current.get(couponId) ?? crypto.randomUUID();
+    redeemKeys.current.set(couponId, idempotencyKey);
+
+    redeem.mutate(
+      { couponId, idempotencyKey },
+      {
+        onSuccess: () => {
+          redeemKeys.current.delete(couponId);
+          setTab("mine");
+        },
+        onSettled: () => setSelectedCoupon(null),
+      },
+    );
   };
 
   return (
