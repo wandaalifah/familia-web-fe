@@ -12,29 +12,29 @@ const LABELS: Record<GroomingChecklistName, Record<string, string>> = {
     HAIRY: "Berbulu lebat",
     WAXY: "Berkerak",
     DIRTY: "Kotor",
-    SEE_VET: "Perlu diperiksa dokter",
+    SEE_VET: "Perlu ke dokter",
   },
   coat: {
-    SILKY_SMOOTH: "Halus berkilau",
+    SILKY_SMOOTH: "Halus & lembut",
     DRY: "Kering",
     GREASY: "Berminyak",
     TANGLED: "Kusut",
-    MATTED: "Menggumpal",
+    MATTED: "Gimbal",
   },
   eyes: {
-    PERFECT: "Sempurna",
+    PERFECT: "Bersih",
     LITTLE_IRRITATED: "Sedikit iritasi",
-    GOOPY: "Berbelek",
-    SEE_VET: "Perlu diperiksa dokter",
+    GOOPY: "Berair / belekan",
+    SEE_VET: "Perlu ke dokter",
   },
   nails: {
-    PERFECT: "Sempurna",
+    PERFECT: "Rapi",
     LONG: "Panjang",
     SHARP: "Tajam",
     OTHER: "Lainnya",
   },
   teeth: {
-    PERFECT: "Sempurna",
+    PERFECT: "Bersih",
     LITTLE_TARTAR: "Sedikit karang gigi",
     SEE_VET: "Perlu diperiksa dokter",
   },
@@ -51,12 +51,18 @@ const LABELS: Record<GroomingChecklistName, Record<string, string>> = {
   },
 };
 
+const OTHER_CODE = "OTHER";
 // Findings the owner should act on, not just read
 const ATTENTION_CODES = new Set(["SEE_VET", "MATTED"]);
 
-export interface IChecklistItem {
+export type GroomingConditionName = Exclude<GroomingChecklistName, "treatments">;
+
+export interface IChecklistRow {
   code: string;
   label: string;
+  /** The free text of a ticked "Lainnya". */
+  detail: string | null;
+  checked: boolean;
   /** Worth the owner's attention (e.g. should see a vet). */
   attention: boolean;
 }
@@ -66,7 +72,7 @@ const prettifyCode = (code: string): string => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-export const getChecklistLabel = (
+const getChecklistLabel = (
   name: GroomingChecklistName,
   code: string,
   options?: IGroomingOptions | null,
@@ -75,24 +81,8 @@ export const getChecklistLabel = (
   options?.[name].find((option) => option.value === code)?.label ??
   prettifyCode(code);
 
-/** Ticked codes of one checklist as labelled items; the free text replaces a bare "Lainnya". */
-export const buildChecklistItems = (
-  name: GroomingChecklistName,
-  codes: string[],
-  otherText: string | null,
-  options?: IGroomingOptions | null,
-): IChecklistItem[] =>
-  codes.map((code) => {
-    const label = getChecklistLabel(name, code, options);
-    return {
-      code,
-      label: code === "OTHER" && otherText ? `${label}: ${otherText}` : label,
-      attention: ATTENTION_CODES.has(code),
-    };
-  });
-
 export const GROOMING_CONDITION_SECTIONS: {
-  name: Exclude<GroomingChecklistName, "treatments">;
+  name: GroomingConditionName;
   title: string;
 }[] = [
   { name: "ears", title: "Telinga" },
@@ -102,25 +92,55 @@ export const GROOMING_CONDITION_SECTIONS: {
   { name: "teeth", title: "Gigi" },
 ];
 
-export const getConditionItems = (
+/**
+ * Every finding of one checklist, ticked or not. A code this file does not know yet (from the
+ * options or the report itself) is listed too, so a ticked finding is never hidden.
+ */
+export const buildConditionRows = (
   report: IGroomingReport,
-  name: Exclude<GroomingChecklistName, "treatments">,
+  name: GroomingConditionName,
   options?: IGroomingOptions | null,
-): IChecklistItem[] =>
-  buildChecklistItems(
-    name,
-    report.conditions[name],
-    name === "nails" ? report.conditions.nails_other : null,
-    options,
-  );
+): IChecklistRow[] => {
+  const ticked = report.conditions[name];
+  const codes = new Set([
+    ...Object.keys(LABELS[name]),
+    ...(options?.[name].map((option) => option.value) ?? []),
+    ...ticked,
+  ]);
 
-const SCORE_MAX = 5;
-
-/** One flag per star: filled up to the score, clamped to the 1..5 range the API promises. */
-export const buildScoreSlots = (score: number, max: number = SCORE_MAX): boolean[] => {
-  const filled = Math.min(Math.max(Math.round(score), 0), max);
-  return Array.from({ length: max }, (_, index) => index < filled);
+  return [...codes].map((code) => {
+    const checked = ticked.includes(code);
+    return {
+      code,
+      label: getChecklistLabel(name, code, options),
+      detail:
+        checked && name === "nails" && code === OTHER_CODE ? report.conditions.nails_other : null,
+      checked,
+      attention: checked && ATTENTION_CODES.has(code),
+    };
+  });
 };
 
-export const formatInterval = (weeks: number | null): string | null =>
-  weeks === null ? null : `Setiap ${weeks} minggu`;
+/** The treatments given as one line: "Mandi • Sikat gigi • Lainnya: Obat kutu". */
+export const formatTreatments = (
+  report: IGroomingReport,
+  options?: IGroomingOptions | null,
+): string =>
+  report.treatments
+    .map((code) => {
+      const label = getChecklistLabel("treatments", code, options);
+      return code === OTHER_CODE && report.treatment_other
+        ? `${label}: ${report.treatment_other}`
+        : label;
+    })
+    .join(" • ");
+
+export type GroomingGrade = "A+" | "B+" | "C+" | "D+";
+
+/** The 1..5 score as the grade printed on the card; 1 and 2 are both D+. */
+export const scoreToGrade = (score: number): GroomingGrade => {
+  if (score >= 5) return "A+";
+  if (score >= 4) return "B+";
+  if (score >= 3) return "C+";
+  return "D+";
+};

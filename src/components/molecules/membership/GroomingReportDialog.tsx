@@ -1,11 +1,18 @@
 "use client";
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Printer, X } from "lucide-react";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   useGroomingOptionsQuery,
   useGroomingReportQuery,
 } from "@/src/services/query/user/grooming-reports";
-import { formatShortDate } from "@/src/utils/common/date";
+import { REPORT_FONT_VARIABLES, REPORT_SANS, REPORT_SERIF } from "./grooming-report-fonts";
 import GroomingReportBody from "./GroomingReportBody";
 
 interface GroomingReportDialogProps {
@@ -17,11 +24,9 @@ interface GroomingReportDialogProps {
 
 const Skeleton = () => (
   <div aria-busy="true" aria-label="Memuat rapot grooming" className="space-y-3">
-    <div className="grid grid-cols-2 gap-3">
-      <div className="h-24 animate-pulse rounded-xl bg-[#F1ECE1]" />
-      <div className="h-24 animate-pulse rounded-xl bg-[#F1ECE1]" />
-    </div>
-    <div className="h-40 animate-pulse rounded-xl bg-[#F1ECE1]" />
+    <div className="h-16 animate-pulse rounded-xl bg-stone-100" />
+    <div className="h-36 animate-pulse rounded-xl bg-stone-100" />
+    <div className="h-20 animate-pulse rounded-xl bg-stone-100" />
   </div>
 );
 
@@ -38,43 +43,69 @@ const GroomingReportDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] gap-0 overflow-y-auto rounded-3xl border border-[#E8E2D5] bg-white p-5 sm:max-w-md sm:p-6">
-        <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#9A6B16]">
-          Rapot Grooming
-        </span>
-        <DialogTitle className="mt-1 text-xl font-extrabold text-[#1C1917]">
-          {data ? data.pet_name : "Rapot Grooming"}
-        </DialogTitle>
-        <DialogDescription className="mt-1 mb-4 text-xs text-slate-500">
-          {data
-            ? `${formatShortDate(data.date)} • Groomer: ${data.groomer_name}`
-            : "Hasil grooming pada kunjungan ini."}
-        </DialogDescription>
+      {/* Opened on top of the pet dialog, where a nested backdrop is off by default */}
+      <DialogContent
+        showCloseButton={false}
+        overlayProps={{ forceRender: true, className: "bg-stone-900/35" }}
+        className={`${REPORT_FONT_VARIABLES} ${REPORT_SANS} flex max-h-[90dvh] flex-col gap-3 rounded-none bg-transparent p-0 ring-0 sm:max-w-4xl print:static print:block print:max-h-none print:max-w-none print:translate-none print:animate-none`}
+      >
+        <article
+          data-print-root
+          className="relative min-h-0 overflow-y-auto rounded-2xl border border-stone-200 bg-white px-6 py-5 shadow-2xl sm:px-9 sm:py-6 print:overflow-visible print:rounded-none print:border-stone-300 print:shadow-none"
+        >
+          <DialogClose
+            aria-label="Tutup"
+            className="absolute top-4 right-4 cursor-pointer rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 print:hidden"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </DialogClose>
 
-        {report.isLoading && <Skeleton />}
+          <header className="mb-4 text-center">
+            <DialogTitle
+              className={`${REPORT_SERIF} text-base leading-normal font-normal tracking-[0.16em] text-stone-800 sm:text-lg`}
+            >
+              RAPOT GROOMING
+            </DialogTitle>
+            <DialogDescription
+              className={`${REPORT_SERIF} mt-0.5 text-[10px] tracking-[0.24em] text-amber-700 uppercase`}
+            >
+              Familia Vet &amp; Care
+            </DialogDescription>
+          </header>
 
-        {report.isError && (
-          <div role="alert" className="rounded-xl bg-rose-50 p-4 text-center text-xs text-rose-700">
-            <p>Rapot grooming belum bisa dimuat.</p>
+          {report.isLoading && <Skeleton />}
+
+          {report.isError && (
+            <div role="alert" className="rounded-xl bg-rose-50 p-4 text-center text-xs text-rose-700">
+              <p>Rapot grooming belum bisa dimuat.</p>
+              <button
+                type="button"
+                onClick={() => report.refetch()}
+                className="mt-2 cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
+
+          {data && <GroomingReportBody report={data} options={options.data} />}
+        </article>
+
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          {data && (
             <button
               type="button"
-              onClick={() => report.refetch()}
-              className="mt-2 cursor-pointer rounded-lg bg-white px-3 py-1.5 font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
+              onClick={() => window.print()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-xs font-semibold text-stone-700 shadow-sm transition-colors hover:bg-white"
             >
-              Coba lagi
+              <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+              Cetak
             </button>
-          </div>
-        )}
-
-        {data && <GroomingReportBody report={data} options={options.data} />}
-
-        <button
-          type="button"
-          onClick={() => onOpenChange(false)}
-          className="mt-5 w-full cursor-pointer rounded-xl border border-[#E8E2D5] bg-[#FAF8F3] py-2.5 text-sm font-semibold text-[#1C1917] transition-colors hover:bg-[#F1ECE1]"
-        >
-          Tutup
-        </button>
+          )}
+          <DialogClose className="cursor-pointer rounded-xl bg-stone-100 px-5 py-2 text-xs font-semibold text-stone-800 shadow-sm transition-colors hover:bg-stone-200">
+            Tutup
+          </DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   );
