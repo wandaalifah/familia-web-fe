@@ -148,3 +148,30 @@ body {
     @apply font-sans;
   }
 }
+
+/* Printing while a [data-print-root] is on screen prints only that element, on a landscape page. */
+@page print-root {
+  size: landscape;
+  margin: 12mm;
+}
+
+@media print {
+  /* The open dialog locks page scroll, which would cut a long report off after one page */
+  html:has([data-print-root]),
+  body:has([data-print-root]) {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body:has([data-print-root])
+    *:not(:has([data-print-root])):not([data-print-root]):not([data-print-root] *) {
+    display: none !important;
+  }
+
+  [data-print-root] {
+    page: print-root;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
